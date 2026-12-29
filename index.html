@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>별빛 법정 III</title>
+<meta name="claude:search" content="달의 공전과 위상 변화, 일식, 월식을 배우는 법정 추리 게임. 견습 변호사가 되어 증언을 듣고 증거 그림을 제시해 모순을 찾고, 태양·지구 모형에 달을 직접 놓아 현장을 재현한다. 어두운 밤하늘 법정과 만화풍 동물 인물이 나오는 3화 구성의 중학교 과학 수업용 웹게임.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 판타지 법정극 — 긴장감 있지만 중1이 편하게 읽는 말투
+   IDEA: 별빛 왕국 재판정, 증언과 증거의 모순을 찾아 "이의 있음!"
+   PICTURE: 아치 창 너머 밤하늘이 보이는 법정, 큰 인물 초상, 증거 그림
+   COLOUR and TYPE: 깊은 밤 남색 바탕, 금색 강조, 증언은 민트, 이의는 빨강 / Black Han Sans + Noto Sans KR
+   LAYOUT: 위 상태줄, 가운데 무대(꽉 채움), 아래 큰 대사 상자 */
+:root{color-scheme:dark;--bg:#070b24;--ink:#eef1ff;--gold:#ffd76a;--mint:#7ef0c0;--red:#ff4d5e;--panel:#121a4d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Noto Sans KR',sans-serif;overflow:hidden}
+button{font:inherit}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#top{display:flex;gap:10px;align-items:center;padding:8px clamp(10px,2vw,24px);background:#050822;border-bottom:2px solid #2a3470}
+#caseT{font-family:'Black Han Sans',sans-serif;font-size:clamp(18px,2.4vw,30px);color:var(--gold);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hearts{font-size:clamp(20px,2.6vw,32px);color:var(--gold);white-space:nowrap;letter-spacing:1px}
+#hearts small{font-size:.5em;color:#aab3e8;margin-right:6px;vertical-align:middle}
+.btn{font-family:'Jua',sans-serif;font-weight:400;font-size:clamp(17px,2vw,25px);padding:7px 18px;border-radius:14px;border:3px solid #05030c;box-shadow:4px 4px 0 #05030c,inset 0 0 0 2px var(--gold);background:#1f2a78;color:#fff;cursor:pointer;min-height:48px;white-space:nowrap}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #05030c,inset 0 0 0 2px var(--gold)}
+.btn:hover{background:#26308a}.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn.red{background:#d8182f;box-shadow:4px 4px 0 #05030c,inset 0 0 0 2px #ffb0b8}.btn.red:hover{background:#d01834}
+.btn.gold{background:var(--gold);color:#14183d}
+.btn[disabled]{opacity:.35;cursor:default}
+.ic{width:1em;height:1em;vertical-align:-.12em}
+#stage{position:relative;overflow:hidden}
+#bg{position:absolute;inset:0;width:100%;height:100%}
+#who{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:97%;aspect-ratio:200/240;filter:drop-shadow(0 10px 30px #000a)}
+#who svg{width:100%;height:100%;display:block}
+#who .sweat{position:absolute;inset:0;animation:pop .25s ease-out}
+#stage::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,#ffffff14 1.4px,transparent 1.6px) 0 0/12px 12px}
+#who.enter{animation:enter .35s ease-out}
+#who.shake{animation:shake .5s}
+@keyframes enter{from{opacity:0;transform:translateX(-50%) translateY(16px)}}
+@keyframes shake{0%,100%{transform:translateX(-50%)}20%{transform:translateX(-54%)}40%{transform:translateX(-46%)}60%{transform:translateX(-53%)}80%{transform:translateX(-48%)}}
+#box{position:relative;z-index:2;background:#10174a;border:4px solid #05030c;box-shadow:0 0 0 3px var(--gold),6px 8px 0 3px #05030c;border-radius:22px;margin:4px clamp(8px,1.5vw,20px) clamp(10px,1.5vw,18px);padding:10px clamp(14px,3vw,40px) 12px;min-height:31vh;display:flex;flex-direction:column;gap:8px}
+#nameTag{font-family:'Jua',sans-serif;margin-top:-30px;transform:rotate(-2deg);border:3px solid #05030c;box-shadow:3px 3px 0 #05030c;align-self:flex-start;background:var(--gold);color:#14183d;padding:3px 16px;border-radius:10px;font-size:clamp(17px,2.1vw,26px);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#text{flex:1;font-family:'Jua',sans-serif;font-size:clamp(21px,2.9vw,40px);line-height:1.4;cursor:pointer;text-wrap:pretty}
+#text.testi{color:var(--mint)}#text.fixed{color:#bff7e2}#text.fixed::before{content:'정정 ✔ ';color:var(--gold)}
+#text.think{color:#a9c4ff}
+#ctrl{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+#prog{margin-right:auto;color:#aab3e8;font-size:clamp(15px,1.7vw,21px);white-space:nowrap}
+#fx{position:absolute;inset:0;display:none;place-items:center;pointer-events:none;z-index:5}
+#fx.on{display:grid;animation:pop .3s ease-out;background:repeating-conic-gradient(from 0deg at 50% 50%,#ffffff55 0 2deg,transparent 2deg 9deg)}
+#fx div{background:var(--red);clip-path:polygon(50% 0,58% 18%,78% 4%,74% 26%,100% 22%,84% 42%,100% 58%,78% 62%,86% 88%,62% 76%,50% 100%,40% 78%,14% 92%,22% 64%,0 56%,16% 40%,2% 18%,28% 24%,24% 2%,42% 18%);padding:9vh 9vw;transform:rotate(-6deg)}
+#fx div{filter:drop-shadow(0 0 0 #05030c) drop-shadow(6px 6px 0 #05030c)}
+#fx span{font-family:'Black Han Sans',sans-serif;font-size:clamp(54px,11vw,170px);color:#fff;white-space:nowrap;-webkit-text-stroke:5px #05030c;paint-order:stroke fill;text-shadow:6px 6px 0 #05030c}
+@keyframes pop{from{transform:scale(1.6);opacity:0}}
+.ov{position:fixed;inset:0;background:rgba(3,5,20,.92);display:none;z-index:10;overflow:auto;padding:clamp(12px,3vw,40px)}
+.ov.on{display:block}
+.ovh{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.ovh h2{font-family:'Black Han Sans',sans-serif;font-weight:400;color:var(--gold);font-size:clamp(24px,3.4vw,44px);margin:0;flex:1}
+.evg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.card{background:var(--panel);border:4px solid #05030c;box-shadow:0 0 0 2px #3a4699,7px 7px 0 2px #05030c;border-radius:16px;padding:12px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:8px}
+button.card{cursor:pointer}button.card:hover{border-color:var(--gold);background:#1a2466}
+.card svg{width:100%;height:auto;border-radius:10px;background:#050a2a}
+.card b{font-family:'Jua',sans-serif;font-weight:400;font-size:clamp(20px,2.3vw,28px);color:var(--gold)}
+.card p{margin:0;font-size:clamp(16px,1.8vw,21px)}
+.spin{transform-origin:120px 85px;animation:ccw 30s linear infinite}
+@keyframes ccw{to{transform:rotate(-360deg)}}
+#choice .wrap,#verdict .wrap,#ending .wrap,#title .wrap{max-width:1100px;margin:0 auto}
+#cq{font-size:clamp(22px,3.2vw,42px);font-weight:900;margin:8px 0 20px;text-wrap:balance}
+#copts{display:grid;gap:18px}
+.opt{position:relative;background:var(--panel);border:4px solid #05030c;box-shadow:0 0 0 2px #3a4699,6px 6px 0 2px #05030c;border-radius:16px;color:#fff;font-family:'Jua',sans-serif;font-size:clamp(21px,2.7vw,35px);padding:16px 26px;cursor:pointer;text-align:left}
+.opt:hover{border-color:var(--gold)}
+.opt.picked::after{content:'';position:absolute;inset:-8px -6px;border:6px solid var(--red);border-radius:50%;animation:ring .35s ease-out}
+.opt.no{opacity:.4;text-decoration:line-through;cursor:default}
+@keyframes ring{from{transform:scale(.6);opacity:0}}
+#cres{margin-top:22px;font-size:clamp(19px,2.4vw,30px);min-height:2em}
+#cres .ok{color:var(--mint);font-weight:900}
+#title{background:radial-gradient(ellipse at 50% 30%,#2a2378,#070b24 70%)}
+#title .wrap{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:clamp(10px,2vh,24px)}
+#title h1{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:clamp(64px,13vw,190px);line-height:1.1;margin:0;color:var(--gold);-webkit-text-stroke:6px #05030c;paint-order:stroke fill;text-shadow:8px 8px 0 #05030c;transform:rotate(-3deg)}
+#title .sub{font-size:clamp(20px,3vw,40px);font-weight:900;margin:0}
+#title .sub em{font-style:normal;color:var(--red)}
+#title .std{font-size:clamp(15px,1.8vw,21px);color:#aab3e8;max-width:900px;margin:0}
+.row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.big{font-size:clamp(20px,2.6vw,32px);padding:14px 28px}
+.copy{color:#7b84c0;font-size:14px;margin-top:10px}
+#verdict{text-align:center}
+#verdict .wrap{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px}
+#vword{font-family:'Black Han Sans',sans-serif;font-size:clamp(110px,24vw,330px);line-height:1.1;color:var(--gold);display:flex;gap:.25em;-webkit-text-stroke:8px #05030c;paint-order:stroke fill;text-shadow:10px 10px 0 #05030c}
+#vword span{animation:drop .5s ease-out both}#vword span+span{animation-delay:.35s}
+@keyframes drop{from{transform:translateY(-60px) scale(1.4);opacity:0}}
+#vtext{font-size:clamp(20px,2.8vw,36px);font-weight:700;max-width:900px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-bottom:22px}
+.sum .card ul{margin:0;padding-left:1.1em;font-size:clamp(17px,2vw,24px)}
+.sum .card li{margin:4px 0}
+#mis{display:grid;gap:14px}
+#misr{font-size:clamp(18px,2.3vw,28px);margin:16px 0;color:var(--mint);min-height:1.6em;font-weight:700}
+#title .row .big{font-size:clamp(19px,2vw,32px);padding:12px 22px}#title h1{max-width:100%}#tp{width:min(100%,900px,105vh);height:auto;flex:none}#place,#sort,#choice{background:#070b24}.evg{grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr))}.sum{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}#title h1{font-size:clamp(52px,min(11vw,17vh),165px);white-space:nowrap}
+#cf svg{display:block;width:100%;height:auto;background:#050a2a;border:4px solid #05030c;border-radius:16px;box-shadow:0 0 0 2px #3a4699}#cf small{display:block;color:#aab3e8;font-size:15px;margin:8px 0 14px}
+@media(min-width:900px){#choice.fig .wrap{max-width:1500px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:28px;align-items:start}#choice.fig .ovh,#choice.fig #cq,#choice.fig #cres{grid-column:1/-1}#choice.fig .ovh,#choice.fig #cq{margin-bottom:10px}#choice.fig .opt{font-size:clamp(20px,2vw,32px);padding:13px 22px}#choice.fig #cres{margin-top:8px}}
+.won::after{content:' ✔'}
+#pg{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1.7fr) minmax(0,1fr);gap:8px 24px}
+#pq{grid-column:1/-1;font-family:'Jua',sans-serif;font-size:clamp(23px,3.2vw,44px);color:var(--gold);line-height:1.25}
+#pb{width:100%;height:100%;background:#0b1140;border:4px solid #05030c;border-radius:18px;box-shadow:0 0 0 2px #3a4699}
+.slot{cursor:pointer;outline:none}.slot:hover circle+circle,.slot:focus-visible circle+circle{stroke:var(--gold);stroke-width:6}
+#ps{display:flex;flex-direction:column;gap:12px;justify-content:center;text-align:center}
+#pvw{display:flex;flex-direction:column;align-items:center;gap:6px;font-family:'Jua',sans-serif;font-size:clamp(17px,2vw,27px)}#pvw b{font-weight:400;color:#aab3e8}
+#pv{width:min(100%,24vh);aspect-ratio:1}#pr,#sr{font-family:'Jua',sans-serif;font-size:clamp(18px,2.1vw,30px);line-height:1.35}#pr.ok,#sr.ok{color:var(--mint)}
+#ps small{color:#aab3e8;font-size:14px}#sort .wrap{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:16px}#sp{font-size:22px;color:#aab3e8}
+#sc{font-family:'Jua',sans-serif;font-size:clamp(26px,4vw,54px);line-height:1.25;text-align:center;background:#f6ecd0;color:#3a2608;border:4px solid #05030c;border-radius:16px;padding:clamp(18px,4vh,40px) 16px;box-shadow:6px 6px 0 #05030c}
+#sr{text-align:center;min-height:1.4em}#bins{display:grid;grid-template-columns:1fr 1fr;gap:18px}#bins .opt{width:100%;text-align:center;font-size:clamp(28px,4vw,52px)}#bins ul{margin:14px 0 0;padding-left:1.1em;font-size:clamp(16px,1.9vw,24px);min-height:5.2em}#sn{min-height:66px}
+@media(max-width:700px){#pg{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}#pb{height:auto;aspect-ratio:650/420}#ps{justify-content:flex-start}#ps{gap:8px}#pvw{display:grid;grid-template-columns:auto 1fr;text-align:left;column-gap:14px}#pv{width:84px;grid-row:1/3}#pr{min-height:4em}}
+@media(max-width:600px){#box{min-height:40vh}#top .fst,#hearts small{display:none}#who{height:94%}.btn{padding:8px 12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div id="caseT">별빛 법정 III</div>
+    <div id="hearts"></div>
+    <button class="btn" id="sndBtn" aria-label="소리 끄기"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="sndW" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="sndX" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button>
+    <button class="btn" id="musBtn" aria-label="음악 끄기"><svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M9 3v12.3A3.5 3.5 0 1 0 11 18V8h7V3z"/><path id="musX" d="M3 3L21 21" stroke="#ff4d5e" stroke-width="3" style="display:none"/></svg></button>
+    <button class="btn" id="evBtn" disabled>증거함</button>
+    <button class="btn" id="fsBtn" aria-label="전체화면"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg><span class="fst"> 전체화면</span></button>
+  </header>
+  <main id="stage">
+    <svg id="bg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0f3a"/><stop offset="1" stop-color="#22175a"/></linearGradient>
+        <linearGradient id="win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141a5c"/><stop offset="1" stop-color="#5a3f9a"/></linearGradient>
+        <linearGradient id="col" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1c2160"/><stop offset=".5" stop-color="#343b8c"/><stop offset="1" stop-color="#1c2160"/></linearGradient>
+        <clipPath id="wclip"><path d="M480 720V320A320 320 0 0 1 1120 320V720Z"/></clipPath>
+      </defs>
+      <rect width="1600" height="900" fill="url(#sky)"/>
+      <g id="farStars"></g>
+      <path d="M480 720V320A320 320 0 0 1 1120 320V720Z" fill="url(#win)"/>
+      <g clip-path="url(#wclip)"><g id="winStars"></g><g id="scene"></g><path d="M480 660Q620 590 790 650T1120 620V720H480Z" fill="#0c1038"/></g>
+      <path d="M480 720V320A320 320 0 0 1 1120 320V720" fill="none" stroke="#c9a24a" stroke-width="14"/>
+      <path d="M800 0V720M480 420H1120" stroke="#c9a24a" stroke-width="5" opacity=".5"/>
+      <rect x="150" y="80" width="120" height="660" fill="url(#col)"/><rect x="1330" y="80" width="120" height="660" fill="url(#col)"/>
+      <rect x="130" y="60" width="160" height="30" fill="#4a52a8"/><rect x="1310" y="60" width="160" height="30" fill="#4a52a8"/>
+      <rect y="720" width="1600" height="180" fill="#25183f"/>
+      <rect y="720" width="1600" height="8" fill="#c9a24a" opacity=".6"/>
+      <g id="rail"></g>
+      <rect y="800" width="1600" height="26" fill="#6b4a2f"/>
+    </svg>
+    <div id="who"></div>
+    <div id="fx"><div><span>이의 있음!</span></div></div>
+  </main>
+  <section id="box">
+    <div id="nameTag">안내</div>
+    <div id="text" tabindex="0"></div>
+    <div id="ctrl"></div>
+  </section>
+</div>
+
+<div class="ov on" id="title"><div class="wrap">
+  <p class="sub">판타지 법정 추리 · <em>이의 있음!</em></p>
+  <svg id="tp" viewBox="0 0 1000 100" aria-hidden="true"></svg>
+  <h1>별빛 법정 III</h1>
+  <p class="sub" style="color:#c9d0ff">달의 공전, 일식과 월식 사건 파일</p>
+  <p class="std">증인의 말과 증거 그림을 비교해 거짓을 찾아내세요. 시간 제한은 없어요. 천천히 생각해도 괜찮아요.</p>
+  <div class="row">
+    <button class="btn gold big" data-case="0">제1화 · 갉아먹힌 달</button>
+    <button class="btn big" data-case="1">제2화 · 사라진 태양</button>
+    <button class="btn big" data-case="2">제3화 · 붉게 물든 달</button>
+  </div>
+  <div class="row"><button class="btn" id="fs2"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg> 전체화면</button></div>
+  <div class="copy">Copyright 2026 오효선</div>
+</div></div>
+
+<div class="ov" id="evm"><div class="ovh"><h2 id="evh">증거함</h2><button class="btn" id="evClose">닫기</button></div><div class="evg" id="evg"></div></div>
+
+<div class="ov" id="choice"><div class="wrap"><div class="ovh"><h2>판사의 질문</h2></div><div id="cq"></div><div id="cf"></div><div id="copts"></div><div id="cres"></div></div></div>
+
+<div class="ov" id="place"><div id="pg"><div id="pq"></div><svg id="pb" viewBox="0 0 650 420"></svg><div id="ps"><div id="pvw"><b>지구에서 본 모습</b><svg id="pv" viewBox="0 0 120 120"></svg><span id="pn"></span></div><div id="pr" aria-live="polite"></div><div id="pc"></div><small>크기와 거리는 실제와 달라요</small></div></div></div>
+
+<div class="ov" id="sort"><div class="wrap"><div class="ovh"><h2>최종 변론</h2><span id="sp"></span></div><div id="sc"></div><div id="sr" aria-live="polite"></div><div id="bins"><div><button class="opt" data-b="0">일식</button><ul id="bl0"></ul></div><div><button class="opt" data-b="1">월식</button><ul id="bl1"></ul></div></div><div class="row" id="sn"></div></div></div>
+
+<div class="ov" id="verdict"><div class="wrap"><div id="vword"><span>무</span><span>죄</span></div><div id="vtext"></div><div class="row" id="vbtn"></div></div></div>
+
+<div class="ov" id="ending"><div class="wrap">
+  <div class="ovh"><h2>사건 파일 정리</h2></div>
+  <div class="sum">
+    <div class="card"><b>제1화 · 달의 공전과 모양 변화</b><ul>
+      <li>달은 지구 둘레를 서쪽에서 동쪽으로, 약 한 달에 한 바퀴 공전해요.</li>
+      <li>달은 스스로 빛나지 않고 햇빛을 반사해요.</li>
+      <li>공전하면서 지구에서 보이는 밝은 부분이 달라져요.</li>
+      <li>삭 → 초승달 → 상현달 → 보름달(망) → 하현달 → 그믐달</li></ul></div>
+    <div class="card"><b>제2화 · 일식</b><ul>
+      <li>태양 – 달 – 지구 순서, 달은 삭의 위치</li>
+      <li>달이 태양을 가려요. 전체는 개기일식, 일부는 부분일식</li>
+      <li>달의 그림자가 닿는 지역에서만 보여요.</li></ul></div>
+    <div class="card"><b>제3화 · 월식</b><ul>
+      <li>태양 – 지구 – 달 순서, 달은 망의 위치</li>
+      <li>달이 지구의 그림자에 들어가요. 전체는 개기월식, 일부는 부분월식</li>
+      <li>밤인 곳 어디에서나 보여요.</li>
+      <li>달이 도는 길이 기울어져 있어서, 일식과 월식은 매달 일어나지 않아요.</li></ul></div>
+  </div>
+  <div id="cq2" style="font-size:clamp(21px,2.8vw,36px);font-weight:900;margin-bottom:14px">어떤 관찰에 도전해 볼까요? 하나에 ○ 하세요.</div>
+  <div id="mis"></div>
+  <div id="misr"></div>
+  <div class="row"><button class="btn gold big" id="home">처음 화면으로</button></div>
+  <div class="copy" style="text-align:center">태양은 절대 맨눈으로 보지 않아요 · 밤 관찰은 보호자와 함께 해요 · Copyright 2026 오효선</div>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const starPts=(cx,cy,r)=>{let p=[];for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,rr=i%2?r*.45:r;p.push((cx+rr*Math.cos(a)).toFixed(1)+','+(cy+rr*Math.sin(a)).toFixed(1))}return p.join(' ')};
+
+/* ---------- 배경 별 ---------- */
+(()=>{let w='',f='',r='';
+for(let i=0;i<70;i++){w+=`<circle cx="${480+Math.random()*640}" cy="${Math.random()*720}" r="${(Math.random()*2.6+.6).toFixed(1)}" fill="#fff" opacity="${(Math.random()*.6+.4).toFixed(2)}"/>`}
+for(let i=0;i<60;i++){f+=`<circle cx="${Math.random()*1600}" cy="${Math.random()*700}" r="${(Math.random()*1.6+.4).toFixed(1)}" fill="#c9d0ff" opacity=".35"/>`}
+for(let x=20;x<1600;x+=60){r+=`<rect x="${x}" y="760" width="16" height="44" fill="#4e3522"/>`}
+$('winStars').innerHTML=w;$('farStars').innerHTML=f;$('rail').innerHTML=r})();
+
+/* ---------- 인물 ---------- */
+const OL='#1a1020';
+const eye=(cx,cy,w,h,iris,o={})=>{let s=`<ellipse cx="${cx}" cy="${cy}" rx="${w}" ry="${h}" fill="#fff" stroke="${OL}" stroke-width="2.5"/><ellipse cx="${cx}" cy="${cy+h*.12}" rx="${w*.7}" ry="${h*.78}" fill="${iris}"/><ellipse cx="${cx}" cy="${cy+h*.48}" rx="${w*.5}" ry="${h*.26}" fill="#fff" opacity=".28"/><ellipse cx="${cx}" cy="${cy+h*.15}" rx="${w*.32}" ry="${h*.42}" fill="#120a18"/><circle cx="${cx-w*.28}" cy="${cy-h*.26}" r="${w*.27}" fill="#fff"/><circle cx="${cx+w*.26}" cy="${cy+h*.38}" r="${w*.12}" fill="#fff"/>`;
+ if(o.lid)s+=`<path d="${o.lid}" fill="${o.skin}"/>`;
+ return s+`<path d="${o.lash||`M${cx-w-3} ${cy-h*.2}Q${cx} ${cy-h-7} ${cx+w+3} ${cy-h*.2}`}" stroke="${OL}" stroke-width="5" fill="none" stroke-linecap="round"/>`};
+const halfEye=(cx,cy,w,h,iris,skin)=>eye(cx,cy,w,h,iris,{skin,lid:`M${cx-w-4} ${cy-h-4}H${cx+w+4}V${cy-h*.25}Q${cx} ${cy-h*.05} ${cx-w-4} ${cy-h*.25}Z`,lash:`M${cx-w-3} ${cy-h*.25}Q${cx} ${cy-h*.05} ${cx+w+3} ${cy-h*.25}`});
+const sharpEye=(cx,cy,w,h,iris,skin,left)=>eye(cx,cy,w,h,iris,{skin,
+ lid:left?`M${cx-w-4} ${cy-h-4}H${cx+w+4}V${cy+h*.05}L${cx-w-4} ${cy-h*.45}Z`:`M${cx-w-4} ${cy-h-4}H${cx+w+4}V${cy-h*.45}L${cx-w-4} ${cy+h*.05}Z`,
+ lash:left?`M${cx-w-4} ${cy-h*.45}L${cx+w+4} ${cy+h*.05}`:`M${cx-w-4} ${cy+h*.05}L${cx+w+4} ${cy-h*.45}`});
+const S=(d,f,w=4)=>`<path d="${d}" fill="${f}" stroke="${OL}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const L=(d,c=OL,w=4)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const head=(skin,shade)=>`<ellipse cx="57" cy="106" rx="9" ry="13" fill="${skin}" stroke="${OL}" stroke-width="4"/><ellipse cx="143" cy="106" rx="9" ry="13" fill="${skin}" stroke="${OL}" stroke-width="4"/>`+S('M58 92Q56 142 100 156Q144 142 142 92Q142 46 100 44Q58 46 58 92Z',skin)+`<path d="M139 98Q139 136 104 153Q129 130 131 98Z" fill="${shade}"/>`;
+const neck=(skin,shade)=>S('M86 136V172H114V136Z',skin)+`<path d="M88 146L112 156V146Z" fill="${shade}"/>`;
+const body=(c,shade)=>S('M18 240Q22 166 100 160Q178 166 182 240Z',c)+`<path d="M150 174Q174 190 178 236H152Z" fill="${shade}"/>`;
+const blush=`<ellipse cx="72" cy="126" rx="11" ry="6" fill="#ff8fa3" opacity=".55"/><ellipse cx="128" cy="126" rx="11" ry="6" fill="#ff8fa3" opacity=".55"/>`+L('M66 124l3 -5M71 125l3 -5M123 125l3 -5M128 125l3 -5','#e0607a',1.8);
+const nose=L('M101 112l-4 11l6 1',OL,2.5);
+const svg=i=>`<svg viewBox="0 0 200 240">${i}</svg>`;
+const C={
+judge:{n:'부엉이 판사',s:svg(S('M44 72L44 20L82 54Z','#5e3f24')+S('M156 72L156 20L118 54Z','#5e3f24')+S('M12 240Q16 150 100 138Q184 150 188 240Z','#26263e')+`<path d="M150 156Q182 172 184 238H156Z" fill="#191a2e"/>`+L('M100 176V240','#3d3f60',4)+L('M58 196Q66 218 62 240M142 196Q134 218 138 240','#3d3f60',3)+`<ellipse cx="100" cy="98" rx="66" ry="60" fill="#a8774a" stroke="${OL}" stroke-width="4"/><path d="M150 74Q170 108 146 146Q160 108 140 78Z" fill="#8a5c34"/>`+`<circle cx="76" cy="98" r="28" fill="#f6e6c0" stroke="${OL}" stroke-width="3"/><circle cx="124" cy="98" r="28" fill="#f6e6c0" stroke="${OL}" stroke-width="3"/>`+eye(76,100,17,17,'#f2a823',{lash:'M58 94Q76 78 94 94'})+eye(124,100,17,17,'#f2a823',{lash:'M106 94Q124 78 142 94'})+L('M48 70Q74 56 96 78M152 70Q126 56 104 78',OL,8)+S('M89 120H111L100 140Z','#f6b23a',3)+S('M60 146Q100 178 140 146L132 136Q100 162 68 136Z','#fff',3)+S('M90 162L100 186L110 162Z','#fff',3)+`<circle cx="100" cy="214" r="11" fill="#ffd76a" stroke="${OL}" stroke-width="3"/>`+L('M100 186V203','#ffd76a',3))},
+me:{n:'나 (견습 별빛 변호사)',s:svg(S('M52 102Q40 40 100 30Q160 40 148 102Z','#5a3220')+body('#2a52b0','#1b3880')+S('M80 164L100 210L120 164Z','#fff',3)+S('M95 170H105L108 202L100 212L92 202Z','#e0243e',3)+L('M74 166L100 214L88 240M126 166L100 214L112 240',OL,3)+`<polygon points="${starPts(146,198,14)}" fill="#ffd76a" stroke="${OL}" stroke-width="3" stroke-linejoin="round"/>`+neck('#ffd9b8','#f0b48e')+head('#ffd9b8','#f0b48e')+eye(80,106,11,13,'#3a5bd0')+eye(120,106,11,13,'#3a5bd0')+L('M64 88L93 94M136 88L107 94',OL,6)+nose+S('M87 132Q100 146 114 131Q100 137 87 132Z','#fff',3)+S('M54 98L44 70L62 76L56 46L76 60L80 32L96 54L108 28L116 54L136 36L134 62L154 54L146 80L158 86L144 98Q136 72 118 66Q104 80 86 70Q70 78 64 100Z','#5a3220')+L('M84 46Q98 38 112 46','#8a5a3a',5))},
+noc:{n:'녹턴 검사',s:svg(S('M48 106Q40 30 100 26Q160 30 152 106L158 178L132 142L132 98H68L68 142L42 178Z','#e4e8f4')+body('#4a2577','#2f1550')+S('M82 162L100 210L118 162Z','#1a1030',3)+S('M54 168L28 104L84 152Z','#6a3aa8')+S('M146 168L172 104L116 152Z','#6a3aa8')+`<circle cx="100" cy="184" r="12" fill="#ffd76a" stroke="${OL}" stroke-width="3"/><circle cx="106" cy="180" r="10" fill="#1a1030"/>`+neck('#fbe8da','#e8c8b6')+head('#fbe8da','#e8c8b6')+sharpEye(80,108,12,11,'#8a4fd0','#fbe8da',true)+sharpEye(120,108,12,11,'#8a4fd0','#fbe8da',false)+L('M64 90L94 97M106 93L136 84',OL,4)+nose+L('M88 136Q104 140 116 128',OL,3.5)+S('M56 98Q58 38 108 38Q150 42 146 92Q132 60 112 58Q96 82 74 80Q66 90 56 98Z','#e4e8f4')+L('M88 50Q80 64 74 78M122 46Q132 60 136 78','#a9b2cc',3))},
+moa:{n:'피고 모아 (달토끼)',s:svg(S('M74 62Q44 -6 66 4Q92 14 94 54Z','#fffafc')+`<path d="M76 50Q60 14 70 16Q84 26 88 50Z" fill="#ffb3c7"/>`+S('M126 62Q156 -6 134 4Q108 14 106 54Z','#fffafc')+`<path d="M124 50Q140 14 130 16Q116 26 112 50Z" fill="#ffb3c7"/>`+body('#8a6bd8','#6a4cb4')+S('M70 164Q100 190 130 164Q100 176 70 164Z','#fff',3)+S('M54 100Q52 150 100 158Q148 150 146 100Q144 48 100 46Q56 48 54 100Z','#fffafc')+`<path d="M141 100Q142 140 104 155Q132 134 134 100Z" fill="#e6d6ea"/>`+eye(78,106,13,16,'#e0507a')+eye(122,106,13,16,'#e0507a')+L('M64 84Q78 82 90 76M136 84Q122 82 110 76',OL,3.5)+blush+S('M95 124H105L100 130Z','#ff8fa3',2.5)+L('M100 130Q94 140 88 135M100 130Q106 140 112 135',OL,3)+`<path d="M106 196a18 18 0 1 1 -14 -26a14 14 0 1 0 14 26z" fill="#ffd76a" stroke="${OL}" stroke-width="3" stroke-linejoin="round"/>`)},
+brio:{n:'제빵사 브리오',s:svg(body('#f4efe6','#d8cdbc')+S('M66 172L100 200L134 172L128 162Q100 180 72 162Z','#e0503c',3)+[210,230].map(y=>`<circle cx="100" cy="${y}" r="5" fill="#e0a03c" stroke="${OL}" stroke-width="2.5"/>`).join('')+neck('#f8cda4','#dea87c')+head('#f8cda4','#dea87c')+eye(80,108,9,10,'#5a3418')+eye(120,108,9,10,'#5a3418')+L('M66 92Q80 86 94 94M134 92Q120 86 106 94','#8a5424',6)+blush+`<ellipse cx="100" cy="122" rx="11" ry="9" fill="#f09a84" stroke="${OL}" stroke-width="3"/>`+S('M62 134Q82 122 100 134Q118 122 138 134Q120 146 100 140Q80 146 62 134Z','#b8743a',3)+L('M92 150Q100 154 108 150',OL,3)+S('M62 66Q34 52 48 30Q60 12 78 20Q100 -4 122 20Q142 12 152 30Q164 52 138 66Z','#fff')+S('M62 64H138V80Q100 88 62 80Z','#fff')+L('M84 34Q82 48 86 58M116 34Q118 48 114 58','#cfc6d6',3))},
+por:{n:'피고 포르 (꼬마 용)',s:svg(S('M60 62Q38 36 48 14Q66 28 80 50Z','#ffe2a0')+S('M140 62Q162 36 152 14Q134 28 120 50Z','#ffe2a0')+S('M38 190L4 128Q34 132 62 168Z','#2f9a94')+S('M162 190L196 128Q166 132 138 168Z','#2f9a94')+body('#3fc0b0','#2a978a')+S('M66 176Q100 160 134 176L128 240H72Z','#ffeec0',3)+L('M71 196Q100 204 129 196M72 216Q100 224 128 216','#d8b878',3)+S('M44 98Q40 148 100 160Q160 148 156 98Q150 44 100 42Q50 44 44 98Z','#3fc0b0')+`<path d="M151 100Q150 140 108 156Q140 134 143 100Z" fill="#2a978a"/>`+S('M88 46L100 16L112 46Z','#ff9a4a',3)+eye(76,94,14,17,'#d86a1a')+eye(124,94,14,17,'#d86a1a')+L('M60 72Q76 70 88 64M140 72Q124 70 112 64',OL,3.5)+S('M62 130Q64 114 100 114Q136 114 138 130Q134 152 100 153Q66 152 62 130Z','#7fe0d0',3)+`<ellipse cx="88" cy="123" rx="3.5" ry="2.5" fill="${OL}"/><ellipse cx="112" cy="123" rx="3.5" ry="2.5" fill="${OL}"/>`+L('M80 138Q90 132 100 138Q110 132 120 138',OL,3)+S('M86 137L90 144L94 136Z','#fff',2))},
+clok:{n:'시계공 클록',s:svg(S('M72 48Q60 22 78 22Q82 4 98 14Q112 0 120 20Q140 18 128 48Z','#e23a3a')+body('#7a4a2a','#583218')+S('M76 164L100 196L124 164Z','#fff',3)+`<circle cx="136" cy="206" r="15" fill="#ffd76a" stroke="${OL}" stroke-width="3"/><circle cx="136" cy="206" r="10" fill="#fff"/>`+L('M136 206V199M136 206L141 209',OL,2.5)+L('M121 204Q108 214 100 202','#ffd76a',3)+S('M50 104Q48 156 100 170Q152 156 150 104Q146 42 100 40Q54 42 50 104Z','#fff6e6')+`<path d="M145 104Q144 144 106 164Q136 138 138 104Z" fill="#e2cfb4"/>`+eye(76,98,12,13,'#3a2a1a')+eye(124,98,12,13,'#3a2a1a')+`<circle cx="124" cy="98" r="20" fill="#8fd3ff" fill-opacity=".25" stroke="#d8a53a" stroke-width="4"/>`+L('M142 108Q152 130 146 160','#d8a53a',2.5)+L('M60 78L90 84M140 72L110 82',OL,6)+S('M82 116Q100 104 118 116L100 138Z','#f6a02a')+L('M86 118Q100 124 114 118',OL,2.5)+S('M94 136Q84 160 96 162Q102 156 100 138Q102 158 110 160Q116 150 106 136Z','#e23a3a',3))},
+ruju:{n:'피고 루주 (화가)',s:svg(S('M44 120Q38 40 100 36Q162 40 156 120Q160 160 138 164L134 104H66L62 164Q40 160 44 120Z','#f08a3c')+body('#2f7a78','#205856')+S('M66 172H134L140 240H60Z','#f6ecd8',3)+`<circle cx="84" cy="200" r="7" fill="#e0243e"/><circle cx="112" cy="214" r="9" fill="#ffd23f"/><circle cx="102" cy="188" r="5" fill="#3a7ae6"/>`+neck('#ffdcc0','#f0b898')+head('#ffdcc0','#f0b898')+eye(80,108,12,14,'#2a8a70')+eye(120,108,12,14,'#2a8a70')+L('M66 88Q80 88 92 82M134 88Q120 88 108 82','#b85a1c',4)+blush+nose+L('M91 139Q100 134 109 139',OL,3)+S('M124 128Q134 122 138 130Q134 138 126 136Z','#e0243e',2)+S('M56 100Q60 60 100 60Q140 60 144 100Q128 76 100 78Q72 76 56 100Z','#f08a3c')+S('M48 66Q40 26 100 22Q168 18 156 62Q128 50 100 58Q70 60 48 66Z','#c22440')+L('M104 22Q104 12 112 8',OL,5))},
+haul:{n:'음유시인 하울',s:svg(S('M46 84L42 14L88 46Z','#6a7288')+`<path d="M54 62L52 32L74 48Z" fill="#d8a0b0"/>`+S('M154 84L158 14L112 46Z','#6a7288')+`<path d="M146 62L148 32L126 48Z" fill="#d8a0b0"/>`+body('#a83a52','#7e2438')+S('M50 170Q100 200 150 170L140 158Q100 176 60 158Z','#ffd76a',3)+S('M40 104L30 122L44 124L38 142L56 142Q74 162 100 166Q126 162 144 142L162 142L156 124L170 122L160 104Q152 42 100 40Q48 42 40 104Z','#8a93aa')+S('M62 118Q78 100 100 112Q122 100 138 118Q136 152 100 158Q64 152 62 118Z','#f0eef4',3)+halfEye(76,94,12,12,'#e8b020','#8a93aa')+halfEye(124,94,12,12,'#e8b020','#8a93aa')+L('M60 76L90 82M140 76L110 82','#3c4258',6)+S('M88 114Q100 108 112 114Q108 126 100 127Q92 126 88 114Z',OL,2)+L('M100 127V136Q90 146 80 138M100 136Q110 146 120 138',OL,3)+S('M84 141L88 149L92 142Z','#fff',2)+S('M108 142L112 149L116 141Z','#fff',2))},
+narr:{n:'안내',s:''}
+};
+const SWEAT=`<svg class="sweat" viewBox="0 0 200 240">${L('M48 46l-16 -18M100 30v-24M152 46l16 -18',OL,6)}${S('M156 92Q166 108 156 116Q146 108 156 92Z','#8fd3ff',3)}${S('M44 104Q52 118 44 124Q36 118 44 104Z','#8fd3ff',3)}</svg>`;
+
+/* ---------- 달 모양: a = 삭에서부터 공전한 각도 ---------- */
+const PN={0:'달이 보이지 않아요 (삭)',45:'초승달',90:'상현달',135:'상현달과 보름달 사이의 달',180:'보름달 (망)',225:'보름달과 하현달 사이의 달',270:'하현달',315:'그믐달'};
+const moon=(x,y,r,a,lit='#ffeaa6',dark='#29305c')=>{const m=a>180?360-a:a,rx=(r*Math.abs(Math.cos(m*Math.PI/180))).toFixed(2);
+ return `<g transform="translate(${x} ${y})${a>180?' scale(-1 1)':''}"><circle r="${r}" fill="${dark}"/>${m>0?`<path d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${rx} ${r} 0 0 ${m<90?0:1} 0 ${-r}Z" fill="${lit}"/>`:''}<circle r="${r}" fill="none" stroke="#8d97d6" stroke-width="1.2"/></g>`};
+/* 태양이 오른쪽에 있을 때: 천체의 오른쪽 반이 햇빛을 받음 */
+const half=(x,y,r,lit,dark)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${dark}"/><path d="M${x} ${y-r}A${r} ${r} 0 0 1 ${x} ${y+r}Z" fill="${lit}"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#05030c" stroke-width="1.5"/>`;
+const earth=(x,y,r)=>half(x,y,r,'#4aa3ff','#1a3a7a')+`<path d="M${x-r*.5} ${y-r*.45}q${r*.5} ${-r*.4} ${r*.8} 0q${-r*.1} ${r*.5} ${-r*.5} ${r*.4}zM${x-r*.1} ${y+r*.25}q${r*.5} ${-r*.2} ${r*.6} ${r*.1}q${-r*.3} ${r*.5} ${-r*.5} ${r*.3}z" fill="#4fb868"/>`;
+const sun=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r*1.18}" fill="#ff9d2e" opacity=".45"/><circle cx="${x}" cy="${y}" r="${r}" fill="#ffc83a" stroke="#05030c" stroke-width="2"/>`;
+const ah=(id,c='#ffd76a')=>`<defs><marker id="${id}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="${c}"/></marker></defs>`;
+const txt=(x,y,t,o='')=>`<text x="${x}" y="${y}" ${o} fill="#fff" font-size="14" font-weight="700" font-family="Noto Sans KR" text-anchor="middle">${t}</text>`;
+const Y='fill="#ffd76a"',SM='font-size="12.5"';
+const E3=s=>`<svg viewBox="0 0 300 180">${s}</svg>`;
+const EV={
+a1:{n:'달의 공전 모형',d:'달은 지구 둘레를 서쪽에서 동쪽으로 돌아요. 한 바퀴 도는 데 약 한 달이 걸려요.',
+ s:E3(ah('aa1')+`<circle cx="130" cy="88" r="62" fill="none" stroke="#5a68c4" stroke-width="2" stroke-dasharray="5 5"/>`+earth(130,88,20)+half(130,26,9,'#ffeaa6','#29305c')+half(68,88,9,'#ffeaa6','#29305c')+half(192,88,9,'#ffeaa6','#29305c')+half(130,150,9,'#ffeaa6','#29305c')+`<path d="M184 52A66 66 0 0 0 150 27" fill="none" stroke="#ffd76a" stroke-width="3.5" marker-end="url(#aa1)"/>`+sun(286,88,28)+txt(284,93,'태양','fill="#5a3a00"')+txt(130,122,'지구',SM)+txt(192,111,'달',SM)+txt(212,30,'서 → 동',Y)+txt(130,175,'한 바퀴에 약 한 달',Y))},
+a2:{n:'한 달 동안의 달 사진첩',d:'왕실 사진사가 음력 날짜마다 찍은 달. 오른쪽 반이 밝으면 상현달, 왼쪽 반이 밝으면 하현달이에요.',
+ s:E3([[50,45,45,'초승달','음력 2~3일'],[150,45,90,'상현달','음력 7~8일'],[250,45,180,'보름달','음력 15일'],[95,130,270,'하현달','음력 22~23일'],[205,130,315,'그믐달','음력 27~28일']].map(p=>moon(p[0],p[1]-14,20,p[2])+txt(p[0],p[1]+22,p[3],Y)+txt(p[0],p[1]+37,p[4],SM)).join(''))},
+a3:{n:'등불과 공 실험',d:'달은 스스로 빛을 내지 못해요. 햇빛을 받는 쪽만 빛을 반사해서 밝게 보여요.',
+ s:E3(`<path d="M232 70L112 40V136L232 106Z" fill="#ffd76a" opacity=".2"/>`+half(100,88,44,'#ffeaa6','#29305c')+`<path d="M240 122H284V150H240Z" fill="#8a6a2a" stroke="#05030c" stroke-width="2"/><path d="M244 122V76Q262 50 280 76V122Z" fill="#fff3c4" stroke="#05030c" stroke-width="2"/><path d="M262 76Q276 98 262 112Q248 98 262 76Z" fill="#ff9d2e"/>`+txt(78,154,'어두운 쪽','font-size="12"')+txt(152,154,'밝은 쪽','font-size="12" fill="#ffd76a"')+txt(262,170,'등불 = 태양',SM)+txt(100,28,'공 = 달'))},
+a4:{n:'모아의 절구',d:'모아가 약초 가루를 만들 때 쓰는 나무 절구. 달 조각은 나오지 않았어요.',
+ s:E3(`<path d="M92 84H208L188 130Q186 140 200 156H100Q114 140 112 130Z" fill="#a8703a" stroke="#05030c" stroke-width="3"/><ellipse cx="150" cy="84" rx="58" ry="14" fill="#7a4c22" stroke="#05030c" stroke-width="3"/><ellipse cx="150" cy="85" rx="40" ry="8" fill="#fff6ee"/><path d="M176 82L222 14" stroke="#05030c" stroke-width="16" stroke-linecap="round"/><path d="M176 82L222 14" stroke="#d09a5a" stroke-width="10" stroke-linecap="round"/>`)},
+b1:{n:'일식 모형',d:'일식 때 태양, 달, 지구가 이 순서로 일직선에 놓여요. 가운데의 달이 태양을 가려요.',
+ s:E3(`<path d="M20 90H290" stroke="#5a68c4" stroke-dasharray="5 5" stroke-width="2"/><path d="M138 80L72 87V93L138 100Z" fill="#000" opacity=".75"/>`+earth(52,90,26)+half(140,90,11,'#ffeaa6','#29305c')+sun(262,90,36)+txt(52,140,'지구')+txt(140,122,'달')+txt(262,95,'태양','fill="#5a3a00"')+txt(150,170,'태양 – 달 – 지구',Y+' font-size="15"')+txt(108,66,'달의 그림자',SM))},
+b2:{n:'크기와 거리 기록',d:'태양의 지름은 달의 약 400배예요. 그런데 거리도 약 400배 멀어서, 하늘에서는 둘이 비슷한 크기로 보여요.',
+ s:E3(`<path d="M34 92L262 52M34 92L262 132" stroke="#8fd3ff" stroke-width="2" stroke-dasharray="4 4"/><circle cx="96" cy="92" r="10.5" fill="#cfd4ea" stroke="#05030c" stroke-width="2"/>`+sun(258,92,38)+`<path d="M14 92Q26 78 40 92Q26 106 14 92Z" fill="#fff" stroke="#05030c" stroke-width="2"/><circle cx="29" cy="92" r="6" fill="#2a52b0"/>`+txt(96,122,'달')+txt(96,138,'작지만 가깝다',SM)+txt(258,97,'태양','fill="#5a3a00"')+txt(240,156,'크지만 멀다',SM)+txt(150,24,'보이는 크기가 비슷해요',Y+' font-size="15"'))},
+b3:{n:'세 마을의 하늘 그림',d:'같은 시각에 세 마을에서 본 태양. 달의 그림자가 닿는 곳에서만 일식이 보여요.',
+ s:E3([[50,'해돋이 마을',0],[150,'언덕 마을',1],[250,'먼바다 마을',2]].map(([x,n,k])=>`<rect x="${x-44}" y="16" width="88" height="96" rx="10" fill="${k===0?'#101436':k===1?'#3a5a9a':'#5ab0f0'}" stroke="#05030c" stroke-width="2"/>`+(k===0?`<circle cx="${x}" cy="62" r="33" fill="#fff" opacity=".35"/><circle cx="${x}" cy="62" r="27" fill="#fff"/><circle cx="${x}" cy="62" r="24" fill="#0a0c20"/>`:k===1?`<clipPath id="cpb"><circle cx="${x}" cy="62" r="24"/></clipPath><circle cx="${x}" cy="62" r="24" fill="#ffc83a"/><circle cx="${x+18}" cy="56" r="24" fill="#22305e" clip-path="url(#cpb)"/>`:`<circle cx="${x}" cy="62" r="24" fill="#ffc83a"/>`)+txt(x,132,n,'font-size="12"')+txt(x,152,['개기일식','부분일식','일식 없음'][k],Y)).join(''))},
+b4:{n:'포르의 간식 바구니',d:'꼬마 용 포르의 바구니. 군고구마 껍질만 가득하고, 태양 조각은 없어요.',
+ s:E3(`<path d="M88 84Q90 20 150 20Q210 20 212 84" fill="none" stroke="#8a5a2a" stroke-width="9"/>${[[116,-14],[150,6],[184,18]].map(([x,r])=>`<ellipse cx="${x}" cy="80" rx="26" ry="15" transform="rotate(${r} ${x} 80)" fill="#a8406a" stroke="#05030c" stroke-width="3"/><ellipse cx="${x+3}" cy="75" rx="11" ry="5" fill="#ffd04a"/>`).join('')}<path d="M78 86H222L204 154H96Z" fill="#c98f4a" stroke="#05030c" stroke-width="3"/><path d="M83 108H217M89 130H211M112 88L118 152M150 88V152M188 88L182 152" stroke="#8a5a2a" stroke-width="3"/>`)},
+c1:{n:'월식 모형',d:'월식 때 태양, 지구, 달이 이 순서로 일직선에 놓여요. 달이 지구의 그림자 속으로 들어가요.',
+ s:E3(`<path d="M10 90H290" stroke="#5a68c4" stroke-dasharray="5 5" stroke-width="2"/><path d="M152 62L10 72V108L152 118Z" fill="#000" opacity=".75"/><circle cx="54" cy="90" r="11" fill="#a8432e" stroke="#ff9a7a" stroke-width="1.5"/>`+earth(152,90,28)+sun(262,90,34)+txt(54,134,'달')+txt(152,140,'지구')+txt(262,95,'태양','fill="#5a3a00"')+txt(150,170,'태양 – 지구 – 달',Y+' font-size="15"')+txt(70,56,'지구의 그림자',SM))},
+c2:{n:'월식 날짜 장부',d:'천문대에 적힌 월식 날짜. 모두 음력 15일 무렵, 달이 보름달(망)일 때였어요.',
+ s:E3(`<path d="M30 26Q90 10 150 28Q210 10 270 26V158Q210 142 150 160Q90 142 30 158Z" fill="#f6ecd0" stroke="#05030c" stroke-width="3"/><path d="M150 28V160" stroke="#b8a070" stroke-width="2"/>`+[54,88,122].map((y,i)=>`<text x="90" y="${y+4}" text-anchor="middle" font-size="13" font-weight="700" font-family="Noto Sans KR" fill="#4a3210">${['첫째','둘째','셋째'][i]} 월식</text><text x="196" y="${y+4}" text-anchor="middle" font-size="13" font-weight="700" font-family="Noto Sans KR" fill="#a01c34">음력 15일쯤</text>`+moon(250,y,9,180,'#ffd23f')).join(''))},
+c3:{n:'개기월식 그림',d:'달이 지구의 그림자 속으로 완전히 들어가면, 사라지지 않고 어두운 붉은색으로 보여요.',
+ s:E3(`<clipPath id="cpc"><circle cx="150" cy="70" r="28"/></clipPath>`+moon(50,70,28,180)+`<circle cx="150" cy="70" r="28" fill="#ffeaa6"/><circle cx="118" cy="62" r="44" fill="#1c1030" opacity=".92" clip-path="url(#cpc)"/><circle cx="150" cy="70" r="28" fill="none" stroke="#8d97d6" stroke-width="1.2"/><circle cx="250" cy="70" r="28" fill="#a8432e"/><circle cx="241" cy="60" r="6" fill="#8a3020"/><circle cx="259" cy="80" r="8" fill="#8a3020"/>`+txt(50,124,'보름달')+txt(150,124,'부분월식')+txt(250,124,'개기월식','fill="#ff9a7a"')+txt(100,75,'▶',Y)+txt(200,75,'▶',Y)+txt(150,160,'지구의 그림자 속으로 들어가는 달','font-size="12"'))},
+c4:{n:'이웃 나라에서 온 편지들',d:'같은 시각, 밤이었던 나라에서는 모두 월식을 보았대요. 월식은 밤인 곳 어디에서나 볼 수 있어요.',
+ s:E3([[66,'눈의 나라',-5],[150,'숲의 나라',3],[234,'섬의 나라',-3]].map(([x,n,r])=>`<g transform="rotate(${r} ${x} 76)"><rect x="${x-37}" y="28" width="74" height="96" rx="4" fill="#f6ecd0" stroke="#05030c" stroke-width="2.5"/><rect x="${x-29}" y="36" width="58" height="50" fill="#141a48"/><circle cx="${x}" cy="61" r="15" fill="#a8432e"/><text x="${x}" y="110" text-anchor="middle" font-size="12.5" font-weight="700" font-family="Noto Sans KR" fill="#4a3210">${n}</text></g>`).join('')+txt(150,158,'"우리도 붉은 달을 봤어요!"',Y))},
+c5:{n:'루주의 붓과 물감',d:'루주가 그림을 그릴 때 쓰는 도구. 달까지 닿을 만큼 긴 붓은 없어요.',
+ s:E3(`<path d="M70 96Q66 40 140 40Q222 40 222 92Q222 118 194 112Q168 108 172 130Q174 152 140 152Q74 150 70 96Z" fill="#d8a56a" stroke="#05030c" stroke-width="3"/>${[[104,78,'#e0243e'],[138,64,'#ffd23f'],[176,72,'#3a7ae6'],[104,112,'#3fc070']].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="12" fill="${c[2]}" stroke="#05030c" stroke-width="2"/>`).join('')}<path d="M176 134L262 48" stroke="#05030c" stroke-width="12" stroke-linecap="round"/><path d="M180 130L262 48" stroke="#f6ecd0" stroke-width="7" stroke-linecap="round"/><path d="M168 148Q164 134 176 126L186 136Q180 148 168 148Z" fill="#e0243e" stroke="#05030c" stroke-width="2"/>`)}
+};
+
+/* ---------- 매달 일어나지 않는 까닭: 옆에서 본 그림 ---------- */
+const FT=(x,y,t,c='#fff',s=19)=>txt(x,y,t,`style="font-size:${s}px;fill:${c}"`);
+const shade=(x,y,r)=>`<path d="M${x} ${y-r}L${x-250} ${y-r*.7}V${y+r*.7}L${x} ${y+r}Z" fill="#000" opacity=".8"/>`;
+const FIG={
+tilt:`<svg viewBox="0 0 640 320">${shade(270,150,34)}<path d="M20 150H600" stroke="#ffc83a" stroke-width="3" stroke-dasharray="9 7"/><path d="M50 74L490 226" stroke="#8fd3ff" stroke-width="4"/><path d="M443 197L296 268L302 280L457 227Z" fill="#000" opacity=".8"/>${earth(270,150,34)}${half(90,88,16,'#ffeaa6','#29305c')}${half(450,212,16,'#ffeaa6','#29305c')}${sun(590,150,50)}${FT(588,157,'태양','#5a3a00')}${FT(270,106,'지구')}${FT(90,58,'달 (망)')}${FT(482,252,'달 (삭)')}${FT(80,202,'지구의 그림자','#c9d0ff',17)}${FT(236,304,'달의 그림자','#c9d0ff',17)}${FT(230,40,'달이 도는 길 (하늘색)','#8fd3ff',18)}${FT(470,40,'태양과 지구를 잇는 선 (노란색)','#ffd76a',18)}</svg><small>옆에서 본 모습이에요. 기울기는 실제(약 5°)보다 크게 그렸어요.</small>`,
+two:`<svg viewBox="0 0 640 320">${[[0,'가',-58],[165,'나',0]].map(([y,n,d])=>`<rect x="4" y="${y+4}" width="632" height="146" rx="14" fill="#0b1140" stroke="#5a68c4" stroke-width="2"/>${shade(360,y+88,30)}${earth(360,y+88,30)}<circle cx="170" cy="${y+88+d}" r="15" fill="#cfd4ea" stroke="#05030c" stroke-width="2"/>${sun(560,y+80,46)}${FT(560,y+87,'태양','#5a3a00')}${FT(360,y+140,'지구')}${FT(212,y+94+d,'달')}${FT(36,y+38,n,'#ffd76a',28)}`).join('')}</svg><small>옆에서 본 모습이에요. 크기와 거리는 실제와 달라요.</small>`};
+
+/* ---------- 사건 대본 ---------- */
+const CASES=[
+{title:'제1화 · 갉아먹힌 달 사건',ev:['a1','a2','a3','a4'],steps:[
+ {t:'talk',l:[['judge','별빛 왕국 제1법정을 다시 엽니다. 피고는 달토끼 모아.'],
+  ['noc','하늘의 보름달이 날마다 조금씩 줄어들더니 아예 사라졌습니다. 범인은 바로 저 토끼! 밤마다 달을 갉아먹은 것입니다!'],
+  ['moa','아니에요! 저는 밤새 약초 가루를 만들고 있었어요. 달은 먹는 게 아니잖아요…'],
+  ['think','달의 모양이 달라진 게 정말 토끼가 갉아먹어서일까? 증인의 말을 증거와 비교해 보자.'],
+  ['narr','위의 [증거함]에서 언제든 증거 그림을 볼 수 있어요. [추궁하기]로 더 캐묻고, 거짓을 찾으면 [증거 제시!]를 누르세요.'],
+  ['brio','왕궁 제빵사 브리오입니다! 밤새 빵을 굽느라 달을 아주 많이 봤지요.'],
+  ['judge','증인은 증언을 시작하세요.']]},
+ {t:'cross',x:{w:'brio',s:[
+  {t:'저는 한 달 내내 밤하늘의 달을 지켜봤습니다.',p:[['brio','빵 굽는 가마 옆 창문으로 하늘이 아주 잘 보이거든요.'],['think','한 달 동안 지켜봤다는 말은 이상하지 않아.']]},
+  {t:'달은 스스로 빛나는 커다란 등불입니다. 토끼가 갉아먹은 자리만 불이 꺼진 거예요!',p:[['brio','저렇게 밝은데 당연히 스스로 빛나는 거죠!'],['think','달이 스스로 빛을 낸다고? 등불로 실험한 증거가 있었지.']],
+   b:{ev:['a3'],o:[['me','이의 있음! 등불과 공 실험을 보세요. 달은 스스로 빛을 내지 못합니다. 햇빛을 받는 쪽만 빛을 반사해서 밝은 거예요!'],['brio','아이고! 그럼 달에는 불이 없단 말입니까?'],['judge','증인, 증언을 바로잡으세요.']],
+    fix:'달은 스스로 빛나지 않고, 햇빛을 반사해서 밝게 보입니다.',
+    q:{q:'달이 밝게 보이는 까닭은?',o:['햇빛을 반사하기 때문','스스로 빛을 내기 때문','지구가 빛을 내어 비추기 때문'],a:0,e:'달은 스스로 빛을 내지 못해요. 태양 쪽을 향한 반쪽이 햇빛을 반사해서 밝게 보여요.'}}},
+  {t:'그리고 달은 지구 둘레를 하루에 한 바퀴씩 휙휙 돕니다!',p:[['brio','매일 밤 뜨고 지니까 하루에 한 바퀴 아닙니까?'],['think','매일 뜨고 지는 건 지구가 자전해서야. 달이 지구 둘레를 실제로 도는 데 걸리는 시간은?']],
+   b:{ev:['a1','a2'],o:[['me','이의 있음! 달이 지구 둘레를 한 바퀴 도는 데는 약 한 달이 걸립니다. 그래서 달의 모양도 약 한 달에 걸쳐 바뀌는 거예요!'],['brio','하루가 아니라 한 달이요? 빵이 다 식겠네요…'],['judge','정정하세요.']],
+    fix:'달은 지구 둘레를 약 한 달에 한 바퀴 돕니다.',
+    q:{q:'달의 공전을 바르게 설명한 것은?',o:['지구 둘레를 약 한 달에 한 바퀴, 서쪽에서 동쪽으로 돈다','지구 둘레를 하루에 한 바퀴, 동쪽에서 서쪽으로 돈다','태양 둘레만 돌고 지구 둘레는 돌지 않는다'],a:0,e:'달은 지구 둘레를 서쪽에서 동쪽으로, 약 한 달에 한 바퀴 공전해요.'}}},
+  {t:'음력 22일쯤에는 오른쪽 반만 밝은 상현달을 봤습니다. 토끼가 왼쪽을 먹은 거죠!',p:[['brio','분명 반달이었어요! 어느 쪽이 밝았냐면… 오른쪽이었나?'],['think','반달은 두 가지가 있어. 사진첩에서 음력 날짜를 확인해 보자.']],
+   b:{ev:['a2'],o:[['me','이의 있음! 달 사진첩을 보세요. 음력 22일쯤에 보이는 반달은 왼쪽 반이 밝은 하현달입니다!'],['brio','으악, 반달이면 다 같은 반달인 줄 알았어요!'],['judge','정정하세요.']],
+    fix:'음력 22일쯤에 본 것은 왼쪽 반이 밝은 하현달이었습니다.',
+    q:{q:'보름달이 지난 뒤, 달의 모양은 어떤 순서로 바뀔까?',o:['보름달 → 하현달 → 그믐달','보름달 → 상현달 → 초승달','보름달 → 초승달 → 하현달'],a:0,e:'초승달 → 상현달 → 보름달로 점점 커지고, 보름달 → 하현달 → 그믐달로 점점 작아져요.'}}},
+  {t:'달이 아예 보이지 않는 날도 있었습니다.',p:[['brio','그날은 정말 하늘에 별만 가득했어요.'],['think','음력 1일쯤에는 정말 달이 보이지 않아. 이건 거짓말이 아니야.']]}
+ ]}},
+ {t:'talk',m:'pursuit',l:[['noc','크윽! 그렇다면 직접 보여 봐라. 달이 어디에 있을 때 어떤 모양으로 보이는지!'],['judge','좋습니다. 모형에서 달을 움직여 현장을 재현해 보세요.']]},
+ {t:'place',q:[
+  {q:'둥근 보름달이 보이려면 달은 어디에 있을까?',a:180,e:'달이 태양의 반대쪽에 있으면, 햇빛을 받는 면 전체가 지구를 향해요. 이때를 망이라고 해요.'},
+  {q:'달이 보이지 않으려면 달은 어디에 있을까?',a:0,e:'달이 태양과 같은 쪽에 있으면, 햇빛을 받지 못하는 면이 지구를 향해요. 이때를 삭이라고 해요.'},
+  {q:'오른쪽 반이 밝은 상현달은 어디에 있을 때 보일까?',a:90,e:'삭에서 출발해 화살표 방향으로 4분의 1바퀴쯤 돌면 상현달로 보여요.'}]},
+ {t:'choice',q:{q:'달의 모양이 달라져 보이는 진짜 까닭은?',o:['달이 공전하면서 햇빛을 받는 부분 중 지구에서 보이는 부분이 달라져서','지구의 그림자가 매일 달을 조금씩 가려서','모아가 달을 갉아먹어서'],a:0,e:'달의 반쪽은 늘 햇빛을 받아요. 달이 지구 둘레를 돌며 위치가 바뀌니까, 우리 눈에 보이는 밝은 부분의 모양이 달라지는 거예요. 지구 그림자 때문이 아니랍니다.'}},
+ {t:'talk',m:'pursuit',l:[['me','달은 줄어든 적이 없습니다. 지구 둘레를 돌며 다른 모양으로 보였을 뿐입니다!'],['brio','흑흑… 사실은 제 보름달 빵이 자꾸 사라져서 화풀이를 했어요. 그런데 생각해 보니 제가 먹었더라고요.'],['moa','변호사님, 고마워요! 당근 케이크를 선물할게요!'],['judge','판결을 내리겠습니다.']]},
+ {t:'verdict',v:'피고 모아에게 무죄를 선고합니다! 달의 모양은 달의 공전 때문에 달라져 보였어요.'}
+]},
+{title:'제2화 · 한낮에 사라진 태양',ev:['b1','b2','b3','b4'],steps:[
+ {t:'talk',l:[['judge','제2법정을 시작합니다. 피고는 꼬마 용 포르.'],
+  ['noc','한낮에 태양이 까맣게 사라졌습니다! 저 용이 태양을 꿀꺽 삼켰다가 뱉은 것입니다!'],
+  ['por','저, 저는 군고구마를 먹고 있었어요! 태양은 너무 뜨거워서 못 먹어요…'],
+  ['think','한낮에 태양이 가려졌다… 무엇이 태양을 가린 걸까?'],
+  ['clok','시계공 클록이오. 내 눈과 시계는 1초도 틀린 적이 없소!'],
+  ['judge','증인은 증언을 시작하세요.']]},
+ {t:'cross',x:{w:'clok',s:[
+  {t:'나는 태양 관찰용 안경을 쓰고 태양을 보고 있었소. 날짜는 음력 1일쯤이었지.',p:[['clok','태양을 맨눈으로 보면 눈을 크게 다치오. 전용 안경은 꼭 써야 하지!'],['think','안전하게 관찰했네. 음력 1일쯤이면 달은 삭이야. 이상한 점은 없어.']]},
+  {t:'그때 태양, 지구, 달이 이 순서로 늘어서 있었소!',p:[['clok','지구가 가운데였소. 아마도…'],['think','지구가 가운데에 있으면 달이 태양을 가릴 수 있을까?']],
+   b:{ev:['b1','b3'],o:[['me','이의 있음! 태양이 가려지려면 달이 태양과 지구 사이에 있어야 합니다. 태양, 달, 지구 순서입니다!'],['clok','꼬끼오! 순서가 거꾸로였나!'],['judge','증인, 정정하세요.']],
+    fix:'그때 태양, 달, 지구가 이 순서로 늘어서 있었소.',
+    q:{q:'일식이 일어날 때 세 천체의 순서는?',o:['태양 – 달 – 지구','태양 – 지구 – 달','달 – 태양 – 지구'],a:0,e:'달이 태양과 지구 사이에 들어와 일직선이 되면, 지구에서 볼 때 달이 태양을 가려요. 이것이 일식이에요.'}}},
+  {t:'하지만 달이 태양을 가리는 건 불가능하오! 달은 태양보다 훨씬 작으니까!',p:[['clok','콩알로 수박을 가릴 수 있소? 말도 안 되지!'],['think','눈앞에 손가락을 대면 멀리 있는 큰 산도 가려져. 거리가 중요하지 않을까?']],
+   b:{ev:['b2'],o:[['me','이의 있음! 태양은 달보다 약 400배 크지만, 약 400배 더 멀리 있습니다. 그래서 하늘에서는 비슷한 크기로 보여요!'],['clok','꼬꼬… 콩알도 눈 가까이 대면 수박을 가리는구려.'],['judge','정정하세요.']],
+    fix:'달은 태양보다 작지만 훨씬 가까워서 태양을 가릴 수 있소.',
+    q:{q:'작은 달이 커다란 태양을 가릴 수 있는 까닭은?',o:['달이 태양보다 지구에 훨씬 가까이 있어서','일식 때 달이 갑자기 커져서','일식 때 태양이 작아져서'],a:0,e:'달은 태양보다 작지만 훨씬 가까이 있어요. 그래서 지구에서 보면 둘의 크기가 비슷해 보여요.'}}},
+  {t:'그 순간 온 세상 모든 마을에서 태양이 완전히 사라졌소!',p:[['clok','우리 마을이 캄캄했으니 다른 마을도 당연히 그랬겠지!'],['think','다른 마을의 하늘은 어땠을까? 같은 시각의 기록을 찾아보자.']],
+   b:{ev:['b3'],o:[['me','이의 있음! 세 마을의 하늘 그림을 보세요. 같은 시각에 언덕 마을은 일부만 가려졌고, 먼바다 마을은 전혀 가려지지 않았습니다!'],['clok','뭐라고! 달의 그림자가 닿은 곳만 그랬던 거요?'],['judge','정정하세요.']],
+    fix:'태양이 가려진 모습은 마을마다 달랐소. 달의 그림자가 닿은 곳에서만 보였지.',
+    q:{q:'태양 전체가 달에 가려지는 현상의 이름은?',o:['개기일식','부분일식','개기월식'],a:0,e:'태양 전체가 가려지면 개기일식, 일부만 가려지면 부분일식이에요. 일식은 달의 그림자가 닿는 지역에서만 볼 수 있어요.'}}},
+  {t:'잠시 뒤 태양은 다시 원래 모습으로 돌아왔소.',p:[['clok','내 시계로 똑똑히 쟀소. 금방 다시 밝아졌지.'],['think','가리고 있던 것이 지나갔다면 다시 보이는 게 당연해. 모순은 아니야.']]}
+ ]}},
+ {t:'talk',m:'pursuit',l:[['noc','말로는 누구나 할 수 있지! 달이 정확히 어디에 있었는지 보여 봐라!'],['judge','변호인, 모형으로 현장을 재현해 보세요.']]},
+ {t:'place',q:[{q:'일식이 일어나려면 달은 어디에 있어야 할까?',a:0,ec:1,e:'태양 – 달 – 지구! 달이 삭의 위치에 있을 때 달의 그림자가 지구에 닿아 일식이 일어날 수 있어요.'}]},
+ {t:'choice',q:{q:'한낮에 태양이 사라진 진짜 까닭은?',o:['달이 태양과 지구 사이에서 태양을 가려서','태양이 지구의 그림자 속으로 들어가서','포르가 태양을 삼켜서'],a:0,e:'달이 지구 둘레를 공전하다가 태양과 지구 사이에 일직선으로 놓이면 태양을 가려요. 이것이 일식이에요.'}},
+ {t:'talk',m:'pursuit',l:[['me','태양을 가린 범인은 용이 아니라, 지구 둘레를 돌던 달이었습니다!'],['clok','꼬꼬… 사실 깜짝 놀라 시계탑 종을 잘못 울렸소. 혼날까 봐 용의 탓을 했지. 미안하오.'],['por','와아! 이제 마음 놓고 군고구마를 먹을 수 있어요!'],['judge','판결을 내리겠습니다.']]},
+ {t:'verdict',v:'피고 포르에게 무죄를 선고합니다! 태양이 사라진 것은 달이 태양을 가린 일식이었어요.'}
+]},
+{title:'제3화 · 붉게 물든 달',ev:['c1','c2','c3','c4','c5'],steps:[
+ {t:'talk',l:[['judge','마지막 법정을 시작합니다. 피고는 떠돌이 화가 루주.'],
+  ['noc','어젯밤 달이 핏빛처럼 붉게 변했습니다. 붉은 물감을 가진 자는 저 화가뿐! 달에 낙서를 한 것입니다!'],
+  ['ruju','제 붓은 이렇게 짧은걸요! 달까지 어떻게 닿겠어요?'],
+  ['think','달이 붉게 변했다… 이번에는 달과 지구가 어떻게 놓여 있었을까?'],
+  ['haul','아우우~ 음유시인 하울이라네. 달에 대한 노래라면 백 곡도 넘게 알지.'],
+  ['judge','증인은 노래 말고 증언을 시작하세요.']]},
+ {t:'cross',x:{w:'haul',s:[
+  {t:'나는 어젯밤 언덕 위에서 노래 연습을 하고 있었다네.',p:[['haul','관객은 부엉이 두 마리뿐이었지만, 아주 멋진 밤이었지.'],['think','이 말에는 이상한 점이 없어 보여.']]},
+  {t:'그때 달이 태양과 지구 사이로 쏙 들어갔지!',p:[['haul','가운데 자리가 제일 멋지지 않은가!'],['think','달이 태양과 지구 사이에 있으면 그건 다른 현상이야. 이번 사건의 순서는?']],
+   b:{ev:['c1'],o:[['me','이의 있음! 월식 모형을 보세요. 월식 때는 태양, 지구, 달 순서로 놓입니다. 가운데 있는 것은 지구입니다!'],['haul','아우! 가운데 자리는 지구 것이었나!'],['judge','증인, 정정하세요.']],
+    fix:'그때 태양, 지구, 달이 이 순서로 놓여 있었다네.',
+    q:{q:'월식 때 달은 무엇의 그림자 속으로 들어갈까?',o:['지구의 그림자','태양의 그림자','달 자신의 그림자'],a:0,e:'태양 – 지구 – 달이 일직선이 되면, 달이 지구의 그림자 속으로 들어가요. 이것이 월식이에요.'}}},
+  {t:'노래에도 나오지. 월식은 가느다란 초승달이 뜬 밤에 일어나는 법!',p:[['haul','초승달이 훨씬 낭만적이니까!'],['think','낭만은 증거가 아니야. 월식이 일어난 날짜를 적은 장부가 있었지.']],
+   b:{ev:['c2','c1'],o:[['me','이의 있음! 월식은 달이 태양의 반대쪽, 망의 위치에 있을 때 일어납니다. 바로 보름달이 뜨는 날입니다!'],['haul','이런, 노랫말을 고쳐야겠군…'],['judge','정정하세요.']],
+    fix:'월식은 보름달이 뜬 밤에 일어나는 법이라네.',
+    q:{q:'월식이 일어날 수 있는 때는?',o:['달이 망의 위치일 때 (보름달)','달이 삭의 위치일 때','달이 상현의 위치일 때'],a:0,e:'월식은 달이 망의 위치에 있을 때 일어나요. 하지만 보름달이 뜰 때마다 늘 월식이 일어나는 것은 아니에요.'}}},
+  {t:'게다가 달이 지구 그림자에 다 들어가면 아예 안 보인다네. 붉게 보였다면 물감이 묻은 것이지!',p:[['haul','그림자 속은 깜깜하지 않은가? 붉을 리가 없지!'],['think','달이 그림자 속에 완전히 들어갔을 때의 그림이 증거함에 있었어.']],
+   b:{ev:['c3','c4'],o:[['me','이의 있음! 달이 지구의 그림자 속에 완전히 들어가면, 사라지지 않고 어두운 붉은색으로 보입니다. 물감이 아닙니다!'],['ruju','맞아요! 저도 그 색이 예뻐서 보고 그렸을 뿐이에요!'],['judge','정정하세요.']],
+    fix:'달이 지구의 그림자에 다 들어가면 어두운 붉은색으로 보인다네.',
+    q:{q:'달 전체가 지구의 그림자 속으로 들어가는 현상은?',o:['개기월식','부분월식','개기일식'],a:0,e:'달 전체가 그림자에 들어가면 개기월식, 일부만 들어가면 부분월식이에요. 개기월식 때 달은 어두운 붉은색으로 보여요.'}}},
+  {t:'그 붉은 달은 우리 언덕에서만 보였을 것이네. 나만을 위한 무대였지!',p:[['haul','다른 나라 사람들은 아무도 못 봤을 걸세.'],['think','정말 언덕에서만 보였을까? 다른 나라에서 온 소식이 있었는데.']],
+   b:{ev:['c4'],o:[['me','이의 있음! 이웃 나라에서 온 편지들을 보세요. 밤이었던 나라에서는 모두 같은 월식을 보았습니다!'],['haul','내 무대를 온 나라가 함께 봤다고? 그것도 멋지군!'],['judge','정정하세요.']],
+    fix:'월식은 밤인 곳 어디에서나 볼 수 있었다네.',
+    q:{q:'일식과 월식을 볼 수 있는 지역을 바르게 비교한 것은?',o:['월식은 밤인 곳 어디에서나, 일식은 달의 그림자가 닿는 곳에서만','일식은 낮인 곳 어디에서나, 월식은 한 마을에서만','둘 다 지구 모든 곳에서 동시에'],a:0,e:'월식은 달 자체가 어두워지는 것이라 달이 떠 있는 밤인 곳이면 어디서나 보여요. 일식은 달의 그림자가 닿는 좁은 지역에서만 보여요.'}}}
+ ]}},
+ {t:'talk',m:'pursuit',l:[['noc','아직이다! 달이 어디에 있었는지 재현하지 못하면 인정할 수 없다!'],['judge','변호인, 마지막 재현입니다.']]},
+ {t:'place',q:[{q:'월식이 일어나려면 달은 어디에 있어야 할까?',a:180,ec:2,e:'태양 – 지구 – 달! 달이 망의 위치에 있을 때 지구의 그림자 속으로 들어가 월식이 일어날 수 있어요.'}]},
+ {t:'talk',m:'pursuit',l:[['noc','잠깐! 달은 매달 한 번씩 삭과 망의 위치에 온다. 그런데 왜 일식과 월식은 매달 일어나지 않지?'],['think','태양, 지구, 달을 옆에서 보면 답이 보일지도 몰라!']]},
+ {t:'choice',q:{fig:'tilt',q:'일식과 월식이 매달 일어나지 않는 까닭은?',o:['달이 도는 길이 기울어져 있어서, 삭이나 망이어도 일직선이 안 될 때가 많아서','달이 지구 둘레를 1년에 한 바퀴만 돌아서','삭과 망이 1년에 한 번씩만 있어서'],a:0,e:'달이 도는 길은 지구가 도는 길과 약 5° 기울어져 있어요. 그래서 삭이나 망일 때도 달이 위나 아래로 비껴갈 때가 많아요.'}},
+ {t:'choice',q:{fig:'two',q:'가와 나는 모두 망일 때의 모습이에요. 월식이 일어나는 것은?',o:['가','나','가와 나 모두'],a:1,e:'나는 태양, 지구, 달이 일직선이라 달이 지구의 그림자에 들어가요. 가는 달이 그림자 위로 비껴가서 그냥 보름달로 보여요.'}},
+ {t:'talk',m:'pursuit',l:[['noc','흥, 일식과 월식을 헷갈리지 않고 나눌 수 있을까? 이 단서들을 모두 분류해 보시지!']]},
+ {t:'sort',q:[['태양 – 달 – 지구 순서로 놓인다',0],['달이 지구의 그림자 속으로 들어간다',1],['달이 망의 위치일 때 일어난다',1],['달이 태양을 가린다',0],['밤인 곳 어디에서나 볼 수 있다',1],['달이 삭의 위치일 때 일어난다',0]]},
+ {t:'talk',m:'win',l:[['noc','…졌다. 완벽한 변론이다. 사실 나도 어릴 때 월식이 무서워서 이불 속에 숨곤 했지.'],['ruju','검사님, 다음 월식은 같이 봐요! 제가 멋지게 그려 드릴게요.'],['haul','아우우~ 새 노래 제목은 「지구의 그림자」로 하겠네!'],['judge','판결을 내리겠습니다.']]},
+ {t:'verdict',v:'피고 루주에게 무죄를 선고합니다! 달이 붉어진 것은 지구의 그림자 속으로 들어간 월식이었어요.'}
+]}];
+
+/* ---------- 엔진 ---------- */
+const text=$('text'),ctrl=$('ctrl'),who=$('who');
+let shocked=false,ci=0,si=0,stars=5,X=null,xi=0,mode='',Q=[],onDone=null,typing=false,tm=0,full='',curWho=null;
+const drawStars=()=>{$('hearts').innerHTML='<small>판사의 신뢰</small>'+'★'.repeat(Math.max(stars,0))+'☆'.repeat(5-Math.max(stars,0))};
+const setWho=k=>{if(k===curWho)return;curWho=k;who.innerHTML=k&&C[k].s?C[k].s:'';who.classList.remove('enter');void who.offsetWidth;who.classList.add('enter')};
+/* 타이핑 소리 (인물마다 다른 높이) */
+let ac=null,sound=true,pitch=500;
+const PITCH={judge:300,me:520,think:440,noc:240,moa:800,brio:380,por:700,clok:460,ruju:620,haul:270,narr:600};
+const initAudio=()=>{try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().then(()=>startMusic());else startMusic()}catch(e){}};
+document.addEventListener('pointerdown',initAudio);document.addEventListener('keydown',initAudio);
+const blip=()=>{if(!sound||!ac||ac.state!=='running')return;try{const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+ o.type='triangle';o.frequency.value=pitch*(.94+Math.random()*.12);g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);
+ o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.06)}catch(e){}};
+/* ---------- 장면 전환 음악 (짧은 창작 화음, Web Audio) ---------- */
+const NOTE={C:0,'C#':1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,Bb:10,B:11};
+const hz=n=>{const m=n.match(/^([A-G](?:#|b)?)(\d)$/);return 440*2**(((+m[2]+1)*12+NOTE[m[1]]-69)/12)};
+const J={
+ trial:{bpm:76,g:.9,s:[[['A2','A3','C4','E4'],'E5',1.5],[['F2','F3','A3','C4'],'C5',1.5],[['G2','G3','B3','D4'],'B4',1],[['E2','E3','G#3','B3'],'G#4',3]]},
+ cross:{bpm:88,g:.85,s:[[['D3','D4','F4','A4'],'D5',1],[['Bb2','Bb3','D4','F4'],'F5',1],[['C3','C4','E4','G4'],'E5',1],[['A2','A3','C#4','E4'],'C#5',3]]},
+ pursuit:{bpm:96,g:.85,s:[[['E3','E4','G4','B4'],'B4',1],[['C3','C4','E4','G4'],'C5',1],[['D3','D4','F#4','A4'],'D5',1],[['B2','B3','D#4','F#4'],'D#5',3]]},
+ think:{bpm:66,g:.7,s:[[['A2','A3','C4','E4'],'E5',2],[['F2','F3','A3','E4'],'C5',3.5]]},
+ win:{bpm:92,g:.9,s:[[['C3','C4','E4','G4'],'C5',.5],[['C3','C4','E4','G4'],'E5',.5],[['C3','C4','E4','G4'],'G5',.5],[['F3','F4','A4','C5'],'A5',1],[['G3','G4','B4','D5'],'B5',1],[['C3','C4','E4','G4'],'C6',3.5]]}
+};
+let musicOn=true,last=null,pend=null,bus=null,noiseBuf=null,echo=null;
+const ensureBus=()=>{if(noiseBuf||!ac)return;noiseBuf=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ echo=ac.createDelay(1);echo.delayTime.value=.3;const fb=ac.createGain();fb.gain.value=.28;const wet=ac.createGain();wet.gain.value=.3;echo.connect(fb);fb.connect(echo);echo.connect(wet);wet.connect(ac.destination)};
+const newBus=v=>{const b=ac.createGain();b.gain.value=v;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;b.connect(lp);lp.connect(ac.destination);lp.connect(echo);return b};
+const soft=(f,t,dur,g,dest)=>{[['triangle',1,g],['sine',2,g*.25]].forEach(([w,m,gg])=>{const o=ac.createOscillator(),a=ac.createGain();o.type=w;o.frequency.value=f*m;
+ a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(gg,t+.07);a.gain.setValueAtTime(gg,t+Math.max(.08,dur-.1));a.gain.exponentialRampToValueAtTime(.0001,t+dur+.7);
+ o.connect(a);a.connect(dest);o.start(t);o.stop(t+dur+.8)})};
+const fadeBus=()=>{if(bus){const b=bus;b.gain.setTargetAtTime(0,ac.currentTime,.12);setTimeout(()=>{try{b.disconnect()}catch(e){}},1500);bus=null}};
+const playJ=n=>{const T=J[n];if(!T)return;ensureBus();fadeBus();bus=newBus(.5*T.g);let t=ac.currentTime+.06;const beat=60/T.bpm;
+ T.s.forEach(([ch,mel,b])=>{const d=b*beat;ch.forEach((x,i)=>soft(hz(x),t,d*.98,i===0?.07:.035,bus));if(mel)soft(hz(mel),t,d*.98,.06,bus);t+=d});
+ const end=t+.8;bus.gain.setValueAtTime(.5*T.g,end-.6);bus.gain.linearRampToValueAtTime(0,end)};
+const ready=()=>ac&&ac.state==='running'&&musicOn;
+const startMusic=()=>{if(pend&&ready()){const n=pend;pend=null;playJ(n)}};
+const setTrack=n=>{if(n===last)return;last=n;if(ready())playJ(n);else pend=n};
+const stopMusic=()=>{pend=null;if(ac)fadeBus()};
+const sting=()=>{if(!ac||ac.state!=='running'||!sound)return;ensureBus();const t=ac.currentTime,b=newBus(.5);
+ ['C3','G3','C4','Eb4','G4'].forEach((n,i)=>soft(hz(n),t,.35,i?.05:.08,b));
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),a=ac.createGain();s.buffer=noiseBuf;f.type='lowpass';f.frequency.value=900;a.gain.setValueAtTime(.18,t);a.gain.exponentialRampToValueAtTime(.0001,t+.3);s.connect(f);f.connect(a);a.connect(b);s.start(t);s.stop(t+.35);
+ const o=ac.createOscillator(),k=ac.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(40,t+.2);k.gain.setValueAtTime(.3,t);k.gain.exponentialRampToValueAtTime(.0001,t+.25);o.connect(k);k.connect(b);o.start(t);o.stop(t+.3)};
+const gavel=()=>{if(!ac||ac.state!=='running'||!sound)return;ensureBus();const t=ac.currentTime,b=newBus(.6);
+ [0,.45,.9].forEach(d=>{const o=ac.createOscillator(),a=ac.createGain();o.type='sine';o.frequency.setValueAtTime(300,t+d);o.frequency.exponentialRampToValueAtTime(120,t+d+.08);
+  a.gain.setValueAtTime(.4,t+d);a.gain.exponentialRampToValueAtTime(.0001,t+d+.14);o.connect(a);a.connect(b);o.start(t+d);o.stop(t+d+.16)})};
+$('sndBtn').onclick=()=>{sound=!sound;$('sndW').style.display=sound?'':'none';$('sndX').style.display=sound?'none':'';$('sndBtn').setAttribute('aria-label',sound?'소리 끄기':'소리 켜기');$('sndBtn').style.opacity=sound?1:.6};
+const type=(t,cls)=>{clearInterval(tm);full=t;text.className=cls||'';text.textContent='';typing=true;let i=0;
+ tm=setInterval(()=>{i++;text.textContent=t.slice(0,i);const ch=t[i-1];if(i%2===1&&ch&&!/[\s.,!?…()]/.test(ch))blip();if(i>=t.length){clearInterval(tm);typing=false}},26)};
+const finish=()=>{clearInterval(tm);text.textContent=full;typing=false};
+const btn=(label,fn,cls='')=>{const b=document.createElement('button');b.className='btn '+cls;b.textContent=label;b.onclick=fn;return b};
+const setCtrl=list=>{ctrl.innerHTML='';list.forEach(b=>ctrl.appendChild(b))};
+
+function say(lines,done){mode='talk';Q=lines.slice();onDone=done;adv()}
+function adv(){
+ if(typing){finish();return}
+ if(!Q.length){const d=onDone;onDone=null;if(d)d();return}
+ const [w,t]=Q.shift();
+ const k=w==='think'?'me':w;setWho(k==='narr'?null:k);pitch=PITCH[w]||500;
+ if(shocked&&X&&k===X.w&&!who.querySelector('.sweat')){who.classList.remove('enter');void who.offsetWidth;who.classList.add('shake');setTimeout(()=>who.classList.remove('shake'),550);who.insertAdjacentHTML('beforeend',SWEAT)}
+ $('nameTag').textContent=w==='think'?'나 (속마음)':C[k].n;
+ type(w==='think'?'('+t+')':t,w==='think'?'think':'');
+ setCtrl([btn('다음 ▶',adv,'gold')]);
+}
+function renderCross(){
+ mode='cross';shocked=false;setTrack('cross');const st=X.s[xi],n=X.s.length;setWho(X.w);pitch=PITCH[X.w]||500;
+ $('nameTag').textContent=`${C[X.w].n} · 증언 ${xi+1} / ${n}`;
+ type(st.cur,'testi'+(st.ok?' fixed':''));
+ const need=X.s.filter(s=>s.b).length,got=X.s.filter(s=>s.b&&s.ok).length;
+ const p=document.createElement('span');p.id='prog';p.textContent=`찾은 모순 ${got} / ${need}`;
+ const prev=btn('◀',()=>{if(xi>0){xi--;renderCross()}});prev.disabled=xi===0;prev.setAttribute('aria-label','이전 증언');
+ setCtrl([p,prev,btn('추궁하기',press),btn('증거 제시!',()=>openEv(true),'red'),btn('▶',nextSt,'gold')]);
+}
+function nextSt(){
+ if(xi<X.s.length-1){xi++;renderCross();return}
+ say([['noc','증언은 여기까지. 후후, 모순 같은 건 없을걸?'],['think','처음부터 다시 들어 보자. 증거와 맞지 않는 말이 있을 거야.']],()=>{xi=0;renderCross()});
+}
+function press(){const st=X.s[xi];if(st.ok){say([['judge','이 증언은 이미 바로잡혔습니다.']],renderCross);return}say(st.p,renderCross)}
+function present(k){
+ closeEv();const st=X.s[xi];
+ if(st.ok){say([['judge','그 증언의 모순은 이미 밝혀졌습니다.']],renderCross);return}
+ if(st.b&&st.b.ev.includes(k)){objection(st);return}
+ stars--;drawStars();const zero=stars<=0;
+ const l=[['judge','변호인, 그 증거로는 이 증언의 모순을 보여 줄 수 없군요.'],['noc','후후, 엉뚱한 증거를 내미는군.']];
+ if(zero)l.push(['judge','괜찮습니다. 차분히 다시 생각해 봅시다. 신뢰를 다시 채워 드리지요.']);
+ l.push(['think','증언마다 [추궁하기]를 눌러 보면 힌트를 얻을 수 있어.']);
+ say(l,()=>{if(zero){stars=5;drawStars()}renderCross()});
+}
+function objection(st){
+ mode='busy';setCtrl([]);finish();const fx=$('fx');fx.classList.add('on');sting();last='pursuit';
+ setTimeout(()=>{fx.classList.remove('on');who.classList.remove('enter');shocked=true;
+  say(st.b.o,()=>quiz(st.b.q,()=>{last='cross';st.ok=true;st.cur=st.b.fix;
+   if(X.s.every(s=>!s.b||s.ok))say([['judge','증언 속 모순이 모두 밝혀졌군요!']],run);
+   else say([['judge','증인은 정정한 증언을 포함해 다시 증언하세요.']],renderCross)}))},1300);
+}
+function quiz(q,done){
+ mode='busy';setTrack('think');const ov=$('choice');$('cq').textContent=q.q;$('cf').innerHTML=q.fig?FIG[q.fig]:'';ov.scrollTop=0;ov.classList.toggle('fig',!!q.fig);$('cres').innerHTML='';
+ const ord=q.o.map((t,i)=>i).sort(()=>Math.random()-.5);let lock=false;
+ $('copts').innerHTML='';
+ ord.forEach(i=>{const b=document.createElement('button');b.className='opt';b.textContent=q.o[i];
+  b.onclick=()=>{if(lock||b.classList.contains('no'))return;
+   document.querySelectorAll('.opt.picked').forEach(x=>x.classList.remove('picked'));b.classList.add('picked');
+   if(i===q.a){lock=true;$('cres').innerHTML='<span class="ok">정답!</span> ';$('cres').append(q.e);
+    const c=btn('계속 ▶',()=>{ov.classList.remove('on');done()},'gold big');c.style.marginTop='16px';c.style.display='block';$('cres').append(c);c.focus()}
+   else{setTimeout(()=>{b.classList.remove('picked');b.classList.add('no')},500);$('cres').textContent='음… 다시 골라 보세요. 증거함의 그림을 떠올려 봐요.'}};
+  $('copts').appendChild(b)});
+ ov.classList.add('on');
+}
+let evPresent=false;
+function openEv(pres){
+ evPresent=pres;$('evh').textContent=pres?'제시할 증거를 고르세요':'증거함';
+ $('evg').innerHTML=CASES[ci].ev.map(k=>`<${pres?'button':'div'} class="card" data-k="${k}">${EV[k].s}<b>${EV[k].n}</b><p>${EV[k].d}</p></${pres?'button':'div'}>`).join('');
+ $('evm').classList.add('on');
+}
+function closeEv(){$('evm').classList.remove('on')}
+$('evg').onclick=e=>{const c=e.target.closest('button.card');if(c&&evPresent)present(c.dataset.k)};
+$('evClose').onclick=closeEv;
+$('evBtn').onclick=()=>{if(mode!=='busy')openEv(false)};
+
+/* ---------- 현장 재현: 달을 놓아 보기 ---------- */
+const CX=250,CY=210,OR=150,SL=[0,45,90,135,180,225,270,315];
+const pos=a=>[CX+OR*Math.cos(a*Math.PI/180),CY-OR*Math.sin(a*Math.PI/180)];
+function place(qs,done){
+ let n=0,sel=null,lock=false;mode='busy';setTrack('think');const ov=$('place');
+ const board=(ec)=>{const m=sel===null?null:pos(sel);
+  $('pb').innerHTML=ah('aap')+`<circle cx="${CX}" cy="${CY}" r="${OR}" fill="none" stroke="#5a68c4" stroke-width="3" stroke-dasharray="8 8"/>`
+  +(ec===1?`<path d="M${CX+OR} ${CY-19}L${CX+30} ${CY-7}V${CY+7}L${CX+OR} ${CY+19}Z" fill="#000" opacity=".8"/>`:ec===2?`<path d="M${CX} ${CY-42}L20 ${CY-32}V${CY+32}L${CX} ${CY+42}Z" fill="#000" opacity=".8"/>`:'')
+  +[70,140,210,280,350].map(y=>`<path d="M520 ${y}H480" stroke="#ffd76a" stroke-width="4" marker-end="url(#aap)" opacity=".8"/>`).join('')
+  +`<circle cx="650" cy="${CY}" r="120" fill="#ff9d2e" opacity=".4"/><circle cx="650" cy="${CY}" r="100" fill="#ffc83a" stroke="#05030c" stroke-width="4"/>`+txt(598,CY+8,'태양','style="font-size:24px;fill:#5a3a00"')+txt(500,40,'햇빛','style="font-size:20px;fill:#ffd76a"')
+  +`<path d="M${CX+58} ${CY-75}A95 95 0 0 0 ${CX-58} ${CY-75}" fill="none" stroke="#8fd3ff" stroke-width="4" marker-end="url(#aap)"/>`+earth(CX,CY,42)+txt(CX,CY+66,'지구','style="font-size:20px"')
+  +SL.map(a=>{const[x,y]=pos(a);return `<g class="slot" data-a="${a}" role="button" tabindex="0" aria-label="달의 위치 ${SL.indexOf(a)+1}"><circle cx="${x}" cy="${y}" r="36" fill="transparent"/><circle cx="${x}" cy="${y}" r="21" fill="#1a2466" stroke="#aab3e8" stroke-width="3" stroke-dasharray="5 4"/></g>`}).join('')
+  +(m?`<g pointer-events="none">${ec===2?`<circle cx="${m[0]}" cy="${m[1]}" r="21" fill="#a8432e" stroke="#ff9a7a" stroke-width="2"/>`:half(m[0],m[1],21,'#ffeaa6','#29305c')}<circle cx="${m[0]}" cy="${m[1]}" r="29" fill="none" stroke="#ff4d5e" stroke-width="5"/></g>`:'')};
+ const view=(a,ec)=>{$('pv').innerHTML=a===null?`<circle cx="60" cy="60" r="44" fill="none" stroke="#5a68c4" stroke-width="3" stroke-dasharray="6 6"/>`+txt(60,75,'?','style="font-size:44px"'):ec===1?`<circle cx="60" cy="60" r="56" fill="#fff" opacity=".25"/><circle cx="60" cy="60" r="46" fill="#fff"/><circle cx="60" cy="60" r="42" fill="#0a0c20"/>`:ec===2?`<circle cx="60" cy="60" r="44" fill="#a8432e"/><circle cx="46" cy="46" r="9" fill="#8a3020"/><circle cx="74" cy="74" r="12" fill="#8a3020"/>`:moon(60,60,44,a);
+  $('pn').textContent=a===null?'달을 놓고 확인해 보세요':ec===1?'개기일식':ec===2?'개기월식':PN[a]};
+ const show=()=>{const q=qs[n];sel=null;lock=false;$('pq').textContent=(qs.length>1?`${n+1}/${qs.length}  `:'')+q.q;$('pr').textContent='점선 동그라미를 눌러 달을 놓으세요.';$('pr').className='';board();view(null);
+  const c=btn('이 자리로 확정!',check,'red big');c.disabled=true;c.id='pgo';$('pc').replaceChildren(c)};
+ const pick=a=>{if(lock)return;sel=a;board();view(null);$('pr').textContent='이 자리가 맞다면 확정을 누르세요.';$('pr').className='';$('pgo').disabled=false};
+ const check=()=>{const q=qs[n];
+  if(sel===q.a){lock=true;board(q.ec);view(sel,q.ec);$('pr').textContent='정답! '+q.e;$('pr').className='ok';
+   const c=btn('계속 ▶',()=>{n++;if(n<qs.length)show();else{ov.classList.remove('on');done()}},'gold big');$('pc').replaceChildren(c);c.focus()}
+  else{view(sel);$('pgo').disabled=true;$('pr').className='';
+   $('pr').textContent=!q.ec?`여기에 있으면 지구에서는 이렇게 보여요: ${PN[sel]}. 다른 자리에 놓아 보세요.`:sel%180?'태양, 지구, 달이 일직선이 아니에요. 다른 자리에 놓아 보세요.':q.ec===1?'이 자리면 태양 – 지구 – 달 순서예요. 달이 태양을 가릴 수 없어요.':'이 자리면 태양 – 달 – 지구 순서예요. 지구의 그림자에 들어갈 수 없어요.'}};
+ $('pb').onclick=e=>{const g=e.target.closest('.slot');if(g)pick(+g.dataset.a)};
+ $('pb').onkeydown=e=>{const g=e.target.closest('.slot');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const a=g.dataset.a;pick(+a);$('pb').querySelector(`[data-a="${a}"]`).focus()}};
+ show();ov.classList.add('on');
+}
+/* ---------- 일식·월식 단서 분류 ---------- */
+function sortStep(list,done){
+ mode='busy';setTrack('think');let n=0,lock=false;const ov=$('sort'),bins=[[],[]],q=list.slice().sort(()=>Math.random()-.5);
+ const draw=()=>{lock=false;$('sc').textContent=q[n][0];$('sp').textContent=`단서 ${n+1} / ${q.length}`;$('sr').textContent='이 단서는 어느 쪽일까요?';$('sr').className='';$('sn').replaceChildren()};
+ const lists=()=>[0,1].forEach(i=>{$('bl'+i).innerHTML=bins[i].map(t=>`<li>${t}</li>`).join('')});
+ ov.onclick=e=>{const b=e.target.closest('[data-b]');if(!b||lock)return;const k=+b.dataset.b;
+  if(k===q[n][1]){lock=true;bins[k].push(q[n][0]);lists();$('sr').textContent='맞았어요!';$('sr').className='ok';
+   const c=btn(n<q.length-1?'다음 단서 ▶':'변론 마치기 ▶',()=>{n++;if(n<q.length)draw();else{ov.classList.remove('on');done()}},'gold big');$('sn').replaceChildren(c)}
+  else{$('sr').className='';$('sr').textContent=k===0?'일식은 달이 태양을 가리는 현상이에요. 다시 생각해 봐요.':'월식은 달이 지구의 그림자에 들어가는 현상이에요. 다시 생각해 봐요.'}};
+ lists();draw();ov.classList.add('on');
+}
+function run(){
+ const s=CASES[ci].steps[si++];if(!s)return;
+ if(s.t==='talk'){setTrack(s.m||'trial');say(s.l,run)}
+ else if(s.t==='cross'){X=s.x;X.s.forEach(st=>{st.cur=st.t;st.ok=false});xi=0;renderCross()}
+ else if(s.t==='choice')quiz(s.q,run);
+ else if(s.t==='place')place(s.q,run);
+ else if(s.t==='sort')sortStep(s.q,run);
+ else if(s.t==='verdict'){mode='busy';clear(ci);gavel();last=null;setTimeout(()=>setTrack('win'),1300);$('vtext').textContent=s.v;const vb=$('vbtn');vb.innerHTML='';
+  if(ci<CASES.length-1)vb.append(btn(`제${ci+2}화로 ▶`,()=>startCase(ci+1),'gold big'));
+  else vb.append(btn('사건 파일 정리 ▶',showEnd,'gold big'));
+  vb.append(btn('처음 화면으로',goHome,'big'));
+  const v=$('vword');v.innerHTML='<span>무</span><span>죄</span>';$('verdict').classList.add('on')}
+}
+function closeAll(){document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'))}
+function startCase(i){closeAll();ci=i;si=0;scene(i);stars=5;drawStars();curWho=null;$('caseT').textContent=CASES[i].title;$('evBtn').disabled=false;run()}
+function goHome(){closeAll();mode='';setTrack('trial');$('evBtn').disabled=true;$('caseT').textContent='별빛 법정 III';$('title').classList.add('on')}
+const MIS=['오늘부터 일주일 동안, 같은 시각에 보이는 달의 모양 그려 보기','오늘의 음력 날짜를 찾아보고, 달의 모양을 먼저 예상한 뒤 확인하기','어두운 방에서 손전등과 공으로 초승달, 상현달, 보름달 만들어 보기'];
+/* 해결한 사건 표시 (이 기기에만 저장) */
+let won=[];try{won=JSON.parse(localStorage.getItem('starcourt3')||'[]')}catch(e){}
+const marks=()=>document.querySelectorAll('[data-case]').forEach(b=>b.classList.toggle('won',won.includes(+b.dataset.case)));
+const clear=i=>{if(!won.includes(i))won.push(i);marks();try{localStorage.setItem('starcourt3',JSON.stringify(won))}catch(e){}};
+/* 화마다 창밖 풍경 바꾸기 */
+const scene=i=>{$('scene').innerHTML=[moon(800,300,150,45,'#ffeaa6','#3a4488'),`<circle cx="800" cy="300" r="215" fill="#fff" opacity=".12"/><circle cx="800" cy="300" r="185" fill="#fff" opacity=".3"/><circle cx="800" cy="300" r="160" fill="#fff"/><circle cx="800" cy="300" r="150" fill="#0a0c20"/>`,`<circle cx="800" cy="300" r="180" fill="#ff7a5a" opacity=".15"/><circle cx="800" cy="300" r="150" fill="#a8432e"/><circle cx="745" cy="235" r="26" fill="#8a3020"/><circle cx="860" cy="350" r="40" fill="#8a3020"/><circle cx="730" cy="345" r="18" fill="#8a3020"/>`][i]};
+function showEnd(){closeAll();mode='busy';setTrack('win');$('misr').textContent='';
+ $('mis').innerHTML=MIS.map((m,i)=>`<button class="opt" data-i="${i}">${m}</button>`).join('');$('ending').classList.add('on')}
+$('mis').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;document.querySelectorAll('#mis .opt').forEach(x=>x.classList.remove('picked'));b.classList.add('picked');
+ $('misr').textContent='좋아요! 별빛 변호사의 다음 사건 현장은 바로 여러분의 하늘이에요.'};
+$('home').onclick=goHome;
+document.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>startCase(+b.dataset.case));
+
+text.onclick=()=>{if(mode==='talk')adv();else if(typing)finish()};
+$('musBtn').onclick=()=>{musicOn=!musicOn;$('musX').style.display=musicOn?'none':'';$('musBtn').setAttribute('aria-label',musicOn?'음악 끄기':'음악 켜기');$('musBtn').style.opacity=musicOn?1:.6;if(!musicOn)stopMusic()};
+const fs=()=>{try{if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});else document.exitFullscreen().catch(()=>{})}catch(e){}};
+$('fsBtn').onclick=fs;$('fs2').onclick=fs;
+document.addEventListener('keydown',e=>{
+ if($('evm').classList.contains('on')){if(e.key==='Escape')closeEv();return}
+ if(document.querySelector('.ov.on'))return;
+ if(mode==='talk'&&(e.key==='Enter'||e.key===' '||e.key==='ArrowRight')){e.preventDefault();adv()}
+ else if(mode==='cross'){if(e.key==='ArrowRight')nextSt();else if(e.key==='ArrowLeft'&&xi>0){xi--;renderCross()}}
+});
+drawStars();marks();scene(0);
+$('tp').innerHTML=SL.map((a,i)=>{return moon(66+i*124,50,44,a,'#ffeaa6','#1c2256')}).join('');
+}
+</script>
+</body>
+</html>
